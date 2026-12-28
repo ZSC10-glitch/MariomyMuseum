@@ -18,6 +18,10 @@
       --muted: #bcae9f;
       --paper: #fcf7f1;
       --ink: #2b211f;
+      --yes-green-top: #74d8a4;
+      --yes-green-bot: #47b87e;
+      --no-red-top: #ef6f7d;
+      --no-red-bot: #d44d5d;
     }
 
     * {
@@ -46,7 +50,17 @@
     }
     #gameCanvas:active { cursor: grabbing; }
 
-    /* Minimal floating Arabic name tags — NO background, NO border, softer classy colors */
+    /* Celebration confetti / hearts overlay */
+    #celebrationCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 80;
+    }
+
+    /* Minimal floating Arabic name tags */
     .name-tag {
       position: fixed;
       top: 0;
@@ -156,6 +170,21 @@
       gap: 8px;
       pointer-events: auto;
     }
+    /* Music HUD hidden initially until near the gramophone / turned on */
+    #musicHudGroup {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(-10px) scale(0.94);
+      transition: opacity 0.35s ease, transform 0.35s ease, visibility 0.35s ease;
+    }
+    #musicHudGroup.visible {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
     .pill {
       display: inline-flex;
       align-items: center;
@@ -225,8 +254,10 @@
       background: rgba(22, 14, 20, 0.88);
       border: 1px solid rgba(229, 184, 135, 0.55);
       backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
       white-space: nowrap;
+      max-width: calc(100vw - 24px);
     }
     .cutscene-bar.show { display: inline-flex; }
     .cutscene-text {
@@ -234,6 +265,8 @@
       font-size: 0.92rem;
       font-weight: 600;
       color: var(--accent-soft);
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .skip-btn {
       border: 1px solid rgba(229, 184, 135, 0.5);
@@ -244,8 +277,138 @@
       font-size: 0.76rem;
       font-weight: 600;
       cursor: pointer;
+      flex-shrink: 0;
     }
     .skip-btn:hover { background: rgba(229, 184, 135, 0.3); }
+
+    /* Proposal Yes/No Floating Card (lower-center so the 3D diamond ring remains visible) */
+    .proposal-overlay {
+      position: fixed;
+      bottom: calc(28px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translate(-50%, 18px);
+      z-index: 45;
+      width: min(92vw, 430px);
+      padding: 20px 22px 22px;
+      border-radius: 22px;
+      background: rgba(22, 14, 19, 0.88);
+      border: 1px solid rgba(229, 184, 135, 0.45);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.65), 0 0 28px rgba(229, 184, 135, 0.16);
+      text-align: center;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.35s ease, transform 0.35s ease, visibility 0.35s ease;
+    }
+    .proposal-overlay.show {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translate(-50%, 0);
+    }
+    .proposal-kicker {
+      font-size: 0.7rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .proposal-title {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: clamp(1.3rem, 4.5vw, 1.65rem);
+      font-weight: 500;
+      color: var(--accent-soft);
+      margin-bottom: 16px;
+      line-height: 1.3;
+    }
+    .proposal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+    }
+    .choice-btn {
+      min-width: 120px;
+      padding: 12px 26px;
+      border: none;
+      border-radius: 14px;
+      color: #fff;
+      font-family: 'Quicksand', sans-serif;
+      font-size: 1.02rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+    .choice-btn:hover { transform: translateY(-2px) scale(1.03); filter: brightness(1.05); }
+    .choice-btn:active { transform: scale(0.97); }
+    .choice-btn.yes {
+      background: linear-gradient(135deg, var(--yes-green-top), var(--yes-green-bot));
+      box-shadow: 0 8px 22px rgba(71, 184, 126, 0.38);
+    }
+    .choice-btn.no {
+      background: linear-gradient(135deg, var(--no-red-top), var(--no-red-bot));
+      box-shadow: 0 8px 22px rgba(212, 77, 93, 0.34);
+    }
+
+    /* Rejection Overlay */
+    .rejection-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 115;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(11, 7, 10, 0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    .rejection-overlay.show {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .rejection-card {
+      width: min(92vw, 420px);
+      padding: 34px 28px 30px;
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(212, 77, 93, 0.16), transparent 60%),
+        #1b1318;
+      border: 1px solid rgba(229, 184, 135, 0.3);
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.72);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .rejection-icon {
+      font-size: 2.8rem;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .rejection-card h2 {
+      font-family: 'Playfair Display', Georgia, serif;
+      font-size: clamp(1.5rem, 5vw, 1.9rem);
+      font-weight: 500;
+      color: var(--accent-soft);
+    }
+    .rejection-card p {
+      font-family: 'Quicksand', sans-serif;
+      color: var(--muted);
+      font-size: 0.96rem;
+      font-weight: 500;
+      line-height: 1.65;
+      max-width: 320px;
+    }
 
     /* Subtle notice shown ONLY on file:// local preview */
     .file-banner {
@@ -407,7 +570,7 @@
       z-index: 95;
     }
 
-    /* Photo Lightbox — larger photo, sleeker slim frame for mobile */
+    /* Photo Lightbox */
     .photo-box {
       width: 100%;
       max-width: min(96vw, 760px);
@@ -450,7 +613,7 @@
       line-height: 1.5;
     }
 
-    /* Playlist Modal (minimal — NO cover art, NO artist subtitle) */
+    /* Playlist Modal */
     .playlist-card {
       width: min(92vw, 460px);
       background: #1b1318;
@@ -568,6 +731,170 @@
       min-height: 1em;
     }
 
+    /* Cat Love Game Modal (Natural dark plum & warm gold museum theme!) */
+    .cat-card {
+      position: relative;
+      width: min(94vw, 520px);
+      min-height: 360px;
+      background:
+        radial-gradient(circle at 50% 24%, rgba(229, 184, 135, 0.14), transparent 58%),
+        #1b1318;
+      border: 1px solid rgba(229, 184, 135, 0.36);
+      border-radius: 26px;
+      padding: 28px 22px 30px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.75), 0 0 36px rgba(229, 184, 135, 0.1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      text-align: center;
+      overflow: hidden;
+    }
+    .cat-stage {
+      width: 220px;
+      height: 145px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cat-stage svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.45));
+    }
+    @keyframes catBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    @keyframes catShy {
+      0%, 100% { transform: rotate(0deg) translateX(0); }
+      25% { transform: rotate(-2.5deg) translateX(-2px); }
+      75% { transform: rotate(2.5deg) translateX(2px); }
+    }
+    @keyframes catShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-4px) rotate(-1.5deg); }
+      40% { transform: translateX(4px) rotate(1.5deg); }
+      60% { transform: translateX(-3px) rotate(-1deg); }
+      80% { transform: translateX(3px) rotate(1deg); }
+    }
+    @keyframes catPop {
+      0% { transform: scale(0.86); opacity: 0.6; }
+      60% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes puffFloat {
+      0%, 100% { transform: translateY(0) scale(1); opacity: 0.9; }
+      50% { transform: translateY(-5px) scale(1.06); opacity: 1; }
+    }
+    @keyframes heartPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.09); }
+    }
+    .cat-anim-shy { animation: catShy 1.8s ease-in-out infinite; transform-origin: 50% 80%; }
+    .cat-anim-bob { animation: catBob 1.7s ease-in-out infinite; }
+    .cat-anim-shake { animation: catShake 0.48s ease-in-out 2; transform-origin: 50% 80%; }
+    .cat-anim-pop { animation: catPop 0.35s ease-out forwards; transform-origin: 50% 70%; }
+    .puff-anim { animation: puffFloat 1.5s ease-in-out infinite; transform-origin: center; }
+    .heart-anim { animation: heartPulse 0.9s ease-in-out infinite; transform-origin: 152px 86px; }
+
+    .cat-prompt {
+      font-family: 'Quicksand', sans-serif;
+      font-size: clamp(1.28rem, 4.6vw, 1.62rem);
+      font-weight: 700;
+      color: var(--accent-soft);
+      line-height: 1.3;
+      min-height: 2.1rem;
+      letter-spacing: 0.01em;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .cat-prompt.accepted {
+      font-size: clamp(1.42rem, 5vw, 1.85rem);
+      color: #ffd3df;
+    }
+
+    .cat-buttons {
+      width: 100%;
+      min-height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      margin-top: 6px;
+      transition: gap 0.28s ease;
+    }
+    .cat-btn {
+      border: none;
+      border-radius: 14px;
+      color: #ffffff;
+      font-family: 'Quicksand', sans-serif;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      overflow: hidden;
+      flex-shrink: 0;
+      transition:
+        width 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        font-size 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+        border-radius 0.3s ease,
+        padding 0.3s ease,
+        opacity 0.25s ease,
+        transform 0.16s ease,
+        box-shadow 0.25s ease;
+    }
+    .cat-btn:active { transform: scale(0.95); }
+    .cat-btn.yes {
+      background: linear-gradient(135deg, var(--yes-green-top), var(--yes-green-bot));
+      box-shadow: 0 10px 26px rgba(71, 184, 126, 0.36);
+      width: 122px;
+      height: 52px;
+      font-size: 1.08rem;
+    }
+    .cat-btn.yes:hover {
+      filter: brightness(1.06);
+      box-shadow: 0 12px 30px rgba(71, 184, 126, 0.48);
+    }
+    .cat-btn.no {
+      position: relative;
+      background: linear-gradient(135deg, var(--no-red-top), var(--no-red-bot));
+      box-shadow: 0 10px 24px rgba(212, 77, 93, 0.32);
+      width: 122px;
+      height: 52px;
+      font-size: 1.08rem;
+    }
+    /* Slightly easier tap target when the NO button gets very tiny */
+    .cat-btn.no::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+    }
+    .cat-btn.no.gone {
+      opacity: 0;
+      width: 0 !important;
+      height: 0 !important;
+      min-width: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      pointer-events: none;
+      display: none;
+    }
+    .cat-subhint {
+      font-family: 'Quicksand', sans-serif;
+      font-size: 0.84rem;
+      color: var(--muted);
+      min-height: 1.2em;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .cat-subhint.show { opacity: 1; }
+
     /* Birthday Love Letter Modal */
     .letter-scroll {
       max-width: 680px;
@@ -618,8 +945,9 @@
 <body>
 
   <canvas id="gameCanvas"></canvas>
+  <canvas id="celebrationCanvas"></canvas>
 
-  <!-- Minimal Arabic name tags (no background, no border, classy soft colors) -->
+  <!-- Minimal Arabic name tags -->
   <div class="name-tag girl" id="tagGirl" dir="rtl" lang="ar">مريومة</div>
   <div class="name-tag boy" id="tagBoy" dir="rtl" lang="ar">منعوم</div>
 
@@ -641,12 +969,13 @@
         <span>Playing as:</span>
         <strong id="activeCharLabel" style="color:var(--accent-soft);">Maryoma</strong>
       </button>
-      <button class="pill" id="replayMomentBtn" type="button" title="Replay flower moment">
+      <button class="pill" id="replayMomentBtn" type="button" title="Replay ring moment">
         Replay Moment
       </button>
     </div>
 
-    <div class="hud-group">
+    <!-- Hidden until player approaches the gramophone or starts playing music -->
+    <div class="hud-group" id="musicHudGroup">
       <div class="pill">
         <button class="pill-mini-btn play" id="hudPlayBtn" type="button" aria-label="Play or Pause">
           <svg id="hudPlayIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
@@ -662,15 +991,35 @@
     </div>
   </div>
 
-  <!-- Cutscene Caption & Skip -->
+  <!-- Cutscene Caption & Skip / Continue -->
   <div class="cutscene-bar" id="cutsceneBar">
-    <span class="cutscene-text" id="cutsceneText">A bouquet for Maryoma...</span>
+    <span class="cutscene-text" id="cutsceneText">Man3oom is walking over with something special...</span>
     <button class="skip-btn" id="skipCutsceneBtn" type="button">Skip</button>
   </div>
 
-  <!-- Local file:// CORS info banner (auto-hidden on Netlify/GitHub/localhost) -->
+  <!-- Proposal Yes/No Floating Prompt -->
+  <div class="proposal-overlay" id="proposalOverlay" role="dialog" aria-modal="true" aria-labelledby="proposalTitle">
+    <div class="proposal-kicker">One Question First</div>
+    <div class="proposal-title" id="proposalTitle">Will you marry me, Maryoma? 💍</div>
+    <div class="proposal-actions">
+      <button class="choice-btn yes" id="proposalYesBtn" type="button">YES</button>
+      <button class="choice-btn no" id="proposalNoBtn" type="button">NO</button>
+    </div>
+  </div>
+
+  <!-- Rejection Screen -->
+  <div class="rejection-overlay" id="rejectionOverlay" role="dialog" aria-modal="true">
+    <div class="rejection-card">
+      <div class="rejection-icon">💔</div>
+      <h2>You Said No...</h2>
+      <p>Since you turned down the ring, the museum doors are closed for now. Head back to the entrance if you change your mind.</p>
+      <button class="open-btn" id="backHomeBtn" type="button">Back to Home</button>
+    </div>
+  </div>
+
+  <!-- Local file:// CORS info banner (auto-hidden on GitHub Pages/Netlify/localhost) -->
   <div class="file-banner" id="fileBanner">
-    <span>Local preview mode: images will appear on the 3D walls once hosted on Netlify or run via local server. Click any frame to view its photo now.</span>
+    <span>Local preview mode: images will appear on the 3D walls once hosted online or run via local server. Click any frame to view its photo now.</span>
     <button id="fileBannerClose" type="button" aria-label="Close">×</button>
   </div>
 
@@ -699,7 +1048,7 @@
     </div>
   </div>
 
-  <!-- Playlist Modal (No covers, no artist subtitle) -->
+  <!-- Playlist Modal -->
   <div class="modal" id="musicModal" role="dialog" aria-modal="true">
     <button class="modal-close" data-close="musicModal" type="button" aria-label="Close">×</button>
     <div class="playlist-card">
@@ -723,6 +1072,20 @@
       </div>
       <div class="audio-err" id="audioErr"></div>
       <ul class="song-list" id="songList"></ul>
+    </div>
+  </div>
+
+  <!-- Cat Love Game Gate Modal (before opening the letter) -->
+  <div class="modal" id="catModal" role="dialog" aria-modal="true" aria-labelledby="catPrompt">
+    <button class="modal-close" data-close="catModal" type="button" aria-label="Close">×</button>
+    <div class="cat-card">
+      <div class="cat-stage" id="catStage"></div>
+      <div class="cat-prompt" id="catPrompt">Do you love me? ❤️</div>
+      <div class="cat-buttons" id="catButtons">
+        <button class="cat-btn yes" id="catYesBtn" type="button">YES</button>
+        <button class="cat-btn no" id="catNoBtn" type="button">NO</button>
+      </div>
+      <div class="cat-subhint" id="catSubhint">Opening your letter...</div>
     </div>
   </div>
 
@@ -758,7 +1121,7 @@
 
   <script>
     // =========================================================================
-    // 1) Images folder (matches C:\my-museum\imges) + Swapped Captions
+    // 1) Images folder (matches C:\my-museum\imges)
     // =========================================================================
     const IMAGE_DIR = 'imges/';
 
@@ -813,9 +1176,109 @@
     ];
 
     // =========================================================================
-    // Minimal Music Player (NO autoplay — starts only when user chooses!)
+    // Celebration 2D Confetti & Hearts Canvas
+    // =========================================================================
+    const celebCanvas = document.getElementById('celebrationCanvas');
+    const celebCtx = celebCanvas.getContext('2d');
+    let celebParticles = [];
+    let celebAnimId = null;
+
+    function resizeCelebCanvas() {
+      celebCanvas.width = window.innerWidth;
+      celebCanvas.height = window.innerHeight;
+    }
+    resizeCelebCanvas();
+    window.addEventListener('resize', resizeCelebCanvas);
+
+    function drawHeart2D(ctx, x, y, size, color, alpha, rot) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      const s = size * 0.5;
+      ctx.moveTo(0, s * 0.4);
+      ctx.bezierCurveTo(s, -s * 0.5, s * 1.6, s * 0.4, 0, s * 1.45);
+      ctx.bezierCurveTo(-s * 1.6, s * 0.4, -s, -s * 0.5, 0, s * 0.4);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function launchCelebration() {
+      const w = celebCanvas.width;
+      const h = celebCanvas.height;
+      const colors = ['#f5dbb9', '#e5b887', '#ff85a2', '#ffd6e0', '#74d8a4', '#fff5e4', '#e85d75'];
+      for (let i = 0; i < 110; i++) {
+        const isHeart = i % 4 === 0;
+        const fromCenter = i < 70;
+        const angle = fromCenter
+          ? (-Math.PI / 2) + (Math.random() - 0.5) * 1.85
+          : -Math.PI / 2 + (Math.random() - 0.5) * 1.2;
+        const speed = fromCenter ? (5 + Math.random() * 11) : (4 + Math.random() * 8);
+        celebParticles.push({
+          x: fromCenter ? w * 0.5 : (Math.random() > 0.5 ? w * 0.12 : w * 0.88),
+          y: fromCenter ? h * 0.55 : h * 0.82,
+          vx: Math.cos(angle) * speed + (Math.random() - 0.5) * 2.5,
+          vy: Math.sin(angle) * speed - Math.random() * 2,
+          gravity: isHeart ? 0.08 : 0.16,
+          drag: 0.985,
+          size: isHeart ? (11 + Math.random() * 11) : (6 + Math.random() * 7),
+          color: colors[i % colors.length],
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.16,
+          life: 1,
+          decay: 0.0055 + Math.random() * 0.004,
+          isHeart
+        });
+      }
+      if (!celebAnimId) tickCelebration();
+    }
+
+    function stopCelebration() {
+      celebParticles = [];
+      if (celebAnimId) {
+        cancelAnimationFrame(celebAnimId);
+        celebAnimId = null;
+      }
+      celebCtx.clearRect(0, 0, celebCanvas.width, celebCanvas.height);
+    }
+
+    function tickCelebration() {
+      celebCtx.clearRect(0, 0, celebCanvas.width, celebCanvas.height);
+      celebParticles = celebParticles.filter(p => p.life > 0.02);
+      for (const p of celebParticles) {
+        p.vx *= p.drag;
+        p.vy = p.vy * p.drag + p.gravity;
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vrot;
+        p.life -= p.decay;
+        const alpha = Math.max(0, Math.min(1, p.life));
+        if (p.isHeart) {
+          drawHeart2D(celebCtx, p.x, p.y, p.size, p.color, alpha, p.rot * 0.25);
+        } else {
+          celebCtx.save();
+          celebCtx.translate(p.x, p.y);
+          celebCtx.rotate(p.rot);
+          celebCtx.globalAlpha = alpha;
+          celebCtx.fillStyle = p.color;
+          celebCtx.fillRect(-p.size * 0.5, -p.size * 0.28, p.size, p.size * 0.56);
+          celebCtx.restore();
+        }
+      }
+      if (celebParticles.length > 0) {
+        celebAnimId = requestAnimationFrame(tickCelebration);
+      } else {
+        celebAnimId = null;
+      }
+    }
+
+    // =========================================================================
+    // Minimal Music Player (Hidden until near gramophone / unlocked once)
     // =========================================================================
     const audio = document.getElementById('audioEl');
+    const musicHudGroup = document.getElementById('musicHudGroup');
     const hudPlayIcon = document.getElementById('hudPlayIcon');
     const modalPlayIcon = document.getElementById('modalPlayIcon');
     const hudTrackName = document.getElementById('hudTrackName');
@@ -829,6 +1292,19 @@
     const PAUSE_SVG = '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>';
     let currentSong = 0;
     let isSeeking = false;
+    let musicUnlocked = false;
+    let isNearMusic = false;
+
+    function updateMusicHudVisibility() {
+      const show = musicUnlocked || isNearMusic;
+      musicHudGroup.classList.toggle('visible', show);
+    }
+
+    function openMusicPlayer() {
+      musicUnlocked = true;
+      updateMusicHudVisibility();
+      openModal('musicModal');
+    }
 
     function fmtTime(sec) {
       if (!isFinite(sec) || sec < 0) return '0:00';
@@ -850,12 +1326,21 @@
       timeCur.textContent = '0:00';
       timeDur.textContent = '0:00';
       songListEl.querySelectorAll('.song-item').forEach((li, i) => li.classList.toggle('active', i === currentSong));
-      if (autoplay) audio.play().catch(() => syncPlayIcons(false));
+      if (autoplay) {
+        musicUnlocked = true;
+        updateMusicHudVisibility();
+        audio.play().catch(() => syncPlayIcons(false));
+      }
     }
     function toggleSong() {
       if (!audio.src) loadSong(currentSong, false);
-      if (audio.paused) audio.play().catch(() => syncPlayIcons(false));
-      else audio.pause();
+      if (audio.paused) {
+        musicUnlocked = true;
+        updateMusicHudVisibility();
+        audio.play().catch(() => syncPlayIcons(false));
+      } else {
+        audio.pause();
+      }
     }
     SONGS.forEach((s, i) => {
       const li = document.createElement('li');
@@ -871,8 +1356,12 @@
     document.getElementById('hudNextBtn').addEventListener('click', () => loadSong(currentSong + 1, true));
     document.getElementById('nextSongBtn').addEventListener('click', () => loadSong(currentSong + 1, true));
     document.getElementById('prevSongBtn').addEventListener('click', () => loadSong(currentSong - 1, true));
-    document.getElementById('hudListBtn').addEventListener('click', () => openModal('musicModal'));
-    audio.addEventListener('play', () => syncPlayIcons(true));
+    document.getElementById('hudListBtn').addEventListener('click', () => openMusicPlayer());
+    audio.addEventListener('play', () => {
+      musicUnlocked = true;
+      updateMusicHudVisibility();
+      syncPlayIcons(true);
+    });
     audio.addEventListener('pause', () => syncPlayIcons(false));
     audio.addEventListener('ended', () => loadSong(currentSong + 1, true));
     audio.addEventListener('loadedmetadata', () => { timeDur.textContent = fmtTime(audio.duration); });
@@ -901,6 +1390,7 @@
     const viewedSet = new Set();
     const progressPill = document.getElementById('progressPill');
     let activeModal = null;
+    let catOpenLetterTimer = null;
 
     function openModal(id) {
       closeAllModals();
@@ -908,6 +1398,10 @@
       if (el) { el.classList.add('open'); activeModal = id; }
     }
     function closeAllModals() {
+      if (catOpenLetterTimer) {
+        clearTimeout(catOpenLetterTimer);
+        catOpenLetterTimer = null;
+      }
       document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open'));
       activeModal = null;
     }
@@ -927,6 +1421,297 @@
       document.getElementById('modalCaption').textContent = item.caption;
       openModal('photoModal');
     }
+
+    // =========================================================================
+    // Cat Love Game (Before opening the Birthday Letter)
+    // Matches the cute cat progression from the video in the museum's theme
+    // =========================================================================
+    const CAT_SVGS = {
+      shy: `
+        <svg viewBox="0 0 220 145" xmlns="http://www.w3.org/2000/svg" class="cat-anim-shy">
+          <!-- Cute trembling/shy lines in warm cream -->
+          <path d="M46 42 C40 48, 40 58, 46 64" fill="none" stroke="#f5dbb9" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M36 47 C32 52, 32 58, 36 63" fill="none" stroke="#e5b887" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M168 42 C175 46, 175 56, 168 62" fill="none" stroke="#f5dbb9" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M179 47 C183 51, 183 57, 179 61" fill="none" stroke="#e5b887" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M58 28 Q52 18 62 20" fill="none" stroke="#f5dbb9" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- Fluffy white cat head & body -->
+          <path d="M62 128 C58 110, 56 88, 63 72 C55 68, 56 58, 63 54 C60 40, 62 22, 74 20 C82 19, 89 30, 93 38 C104 35, 118 35, 129 38 C134 29, 141 19, 149 20 C161 22, 162 40, 159 54 C166 58, 167 68, 159 72 C166 88, 164 110, 160 128 Z"
+            fill="#fcf7f1" stroke="#2a1b20" stroke-width="3.2" stroke-linejoin="round"/>
+          <!-- Ear details -->
+          <path d="M71 42 L74 28 L85 38" fill="#f7c8d6" opacity="0.65"/>
+          <path d="M137 38 L148 28 L151 42" fill="#f7c8d6" opacity="0.65"/>
+          <!-- Strong rosy blush cheeks -->
+          <ellipse cx="78" cy="76" rx="14" ry="8" fill="#ff9fb4" opacity="0.72"/>
+          <ellipse cx="144" cy="76" rx="14" ry="8" fill="#ff9fb4" opacity="0.72"/>
+          <path d="M70 79 L74 73 M77 80 L81 73 M84 79 L88 73" stroke="#e05c7a" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M135 79 L139 73 M142 80 L146 73 M149 79 L153 73" stroke="#e05c7a" stroke-width="1.8" stroke-linecap="round"/>
+          <!-- Cute shy closed eyes peeking -->
+          <path d="M84 62 Q92 67 99 61" fill="none" stroke="#2a1b20" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M123 61 Q130 67 138 62" fill="none" stroke="#2a1b20" stroke-width="2.6" stroke-linecap="round"/>
+          <!-- Paws covering face -->
+          <path d="M76 122 C74 102, 74 78, 86 70 C95 65, 106 72, 105 86 L104 114" fill="#fcf7f1" stroke="#2a1b20" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M146 122 C148 102, 148 78, 136 70 C127 65, 116 72, 117 86 L118 114" fill="#fcf7f1" stroke="#2a1b20" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M86 74 L86 81 M95 72 L95 79" stroke="#2a1b20" stroke-width="2.1" stroke-linecap="round"/>
+          <path d="M136 74 L136 81 M127 72 L127 79" stroke="#2a1b20" stroke-width="2.1" stroke-linecap="round"/>
+          <!-- Tiny blush nose/mouth peek -->
+          <path d="M107 82 Q111 86 115 82" fill="none" stroke="#2a1b20" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>`,
+
+      hopeful: `
+        <svg viewBox="0 0 220 145" xmlns="http://www.w3.org/2000/svg" class="cat-anim-bob">
+          <!-- Sparkles -->
+          <path d="M44 38 L46 44 L52 46 L46 48 L44 54 L42 48 L36 46 L42 44 Z" fill="#f5dbb9"/>
+          <path d="M178 30 L180 35 L185 37 L180 39 L178 44 L176 39 L171 37 L176 35 Z" fill="#f5dbb9"/>
+          <!-- Fluffy happy cat -->
+          <path d="M58 130 C56 112, 56 90, 62 76 C53 71, 54 60, 62 56 C59 40, 62 20, 74 19 C83 18, 90 30, 94 39 C104 36, 118 36, 128 39 C132 30, 139 18, 148 19 C160 20, 163 40, 160 56 C168 60, 169 71, 160 76 C166 90, 166 112, 164 130 Z"
+            fill="#fcf7f1" stroke="#2a1b20" stroke-width="3.2" stroke-linejoin="round"/>
+          <!-- Ears pink inside -->
+          <path d="M70 42 L74 27 L85 38" fill="#f7c0d1" opacity="0.78"/>
+          <path d="M137 38 L148 27 L152 42" fill="#f7c0d1" opacity="0.78"/>
+          <!-- Wide shiny eyes -->
+          <circle cx="91" cy="68" r="8.5" fill="#1e1417"/>
+          <circle cx="88.5" cy="65" r="3" fill="#ffffff"/>
+          <circle cx="94" cy="71" r="1.4" fill="#ffffff"/>
+          <circle cx="131" cy="68" r="8.5" fill="#1e1417"/>
+          <circle cx="128.5" cy="65" r="3" fill="#ffffff"/>
+          <circle cx="134" cy="71" r="1.4" fill="#ffffff"/>
+          <!-- Blush -->
+          <ellipse cx="77" cy="79" rx="10" ry="5.5" fill="#ff9fb4" opacity="0.6"/>
+          <ellipse cx="145" cy="79" rx="10" ry="5.5" fill="#ff9fb4" opacity="0.6"/>
+          <!-- Happy cute open cat mouth -->
+          <path d="M102 79 Q106.5 84 111 79 Q115.5 84 120 79" fill="none" stroke="#2a1b20" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M104 82 C104 95, 118 95, 118 82 Z" fill="#ef7a94" stroke="#2a1b20" stroke-width="2.4" stroke-linejoin="round"/>
+          <!-- Cute little paws resting -->
+          <path d="M74 128 C72 112, 82 106, 90 112 C96 116, 96 128, 96 128" fill="#fcf7f1" stroke="#2a1b20" stroke-width="3" stroke-linecap="round"/>
+          <path d="M148 128 C150 112, 140 106, 132 112 C126 116, 126 128, 126 128" fill="#fcf7f1" stroke="#2a1b20" stroke-width="3" stroke-linecap="round"/>
+        </svg>`,
+
+      angryPuff: `
+        <svg viewBox="0 0 220 145" xmlns="http://www.w3.org/2000/svg" class="cat-anim-shake">
+          <!-- Cute fluffy steam puff clouds on top left & right -->
+          <g class="puff-anim">
+            <path d="M36 46 C28 46, 26 36, 33 32 C34 22, 49 20, 54 28 C62 25, 69 34, 64 42 C66 49, 55 54, 48 50 C43 53, 36 51, 36 46 Z"
+              fill="#fcf7f1" stroke="#2a1b20" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M156 42 C151 34, 158 25, 166 28 C171 20, 186 22, 187 32 C194 36, 192 46, 184 46 C184 51, 177 53, 172 50 C165 54, 154 49, 156 42 Z"
+              fill="#fcf7f1" stroke="#2a1b20" stroke-width="2.6" stroke-linejoin="round"/>
+          </g>
+          <!-- Fluffy white cat -->
+          <path d="M62 129 C58 111, 57 90, 64 74 C56 69, 57 59, 64 55 C61 41, 63 23, 75 21 C83 20, 90 31, 94 39 C104 36, 118 36, 128 39 C132 31, 139 20, 147 21 C159 23, 161 41, 158 55 C165 59, 166 69, 158 74 C165 90, 164 111, 160 129 Z"
+            fill="#fcf7f1" stroke="#2a1b20" stroke-width="3.2" stroke-linejoin="round"/>
+          <!-- Deep blush -->
+          <ellipse cx="78" cy="76" rx="14" ry="8.5" fill="#ff8ba6" opacity="0.8"/>
+          <ellipse cx="144" cy="76" rx="14" ry="8.5" fill="#ff8ba6" opacity="0.8"/>
+          <!-- Grumpy/shy eyes -->
+          <path d="M84 57 L99 64" stroke="#2a1b20" stroke-width="3" stroke-linecap="round"/>
+          <path d="M138 57 L123 64" stroke="#2a1b20" stroke-width="3" stroke-linecap="round"/>
+          <!-- Paws pressed on cheeks -->
+          <path d="M74 123 C73 102, 74 79, 86 71 C96 65, 106 72, 105 87 L104 114" fill="#fcf7f1" stroke="#2a1b20" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M148 123 C149 102, 148 79, 136 71 C126 65, 116 72, 117 87 L118 114" fill="#fcf7f1" stroke="#2a1b20" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M107 82 Q111 78 115 82" fill="none" stroke="#2a1b20" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>`,
+
+      stressed: `
+        <svg viewBox="0 0 220 145" xmlns="http://www.w3.org/2000/svg" class="cat-anim-shake">
+          <!-- Cute sweat drop & wavy marks -->
+          <path d="M174 34 C174 34, 182 46, 182 52 C182 57, 178 60, 174 60 C170 60, 166 57, 166 52 C166 46, 174 34, 174 34 Z"
+            fill="#9ad7ff" stroke="#2a1b20" stroke-width="2"/>
+          <path d="M40 42 Q32 48 40 54 Q48 60 40 66" fill="none" stroke="#f5dbb9" stroke-width="2.6" stroke-linecap="round"/>
+          <!-- Fluffy white cat -->
+          <path d="M62 129 C58 111, 57 90, 64 74 C56 69, 57 59, 64 55 C61 41, 63 23, 75 21 C83 20, 90 31, 94 39 C104 36, 118 36, 128 39 C132 31, 139 20, 147 21 C159 23, 161 41, 158 55 C165 59, 166 69, 158 74 C165 90, 164 111, 160 129 Z"
+            fill="#fcf7f1" stroke="#2a1b20" stroke-width="3.2" stroke-linejoin="round"/>
+          <!-- Blush -->
+          <ellipse cx="78" cy="76" rx="13" ry="7.5" fill="#ff9fb4" opacity="0.72"/>
+          <ellipse cx="144" cy="76" rx="13" ry="7.5" fill="#ff9fb4" opacity="0.72"/>
+          <!-- Tightly squeezed > < eyes -->
+          <path d="M84 59 L97 65 L84 71" fill="none" stroke="#2a1b20" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M138 59 L125 65 L138 71" fill="none" stroke="#2a1b20" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- Paws raised over face -->
+          <path d="M74 123 C73 102, 74 79, 86 71 C96 65, 106 72, 105 87 L104 114" fill="#fcf7f1" stroke="#2a1b20" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M148 123 C149 102, 148 79, 136 71 C126 65, 116 72, 117 87 L118 114" fill="#fcf7f1" stroke="#2a1b20" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M107 84 Q111 80 115 84" fill="none" stroke="#2a1b20" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>`,
+
+      stare: `
+        <svg viewBox="0 0 220 145" xmlns="http://www.w3.org/2000/svg" class="cat-anim-pop">
+          <!-- Cute determined gleam lines -->
+          <path d="M46 30 L56 36 M174 30 L164 36" stroke="#f5dbb9" stroke-width="2.6" stroke-linecap="round"/>
+          <!-- Fluffy white cat -->
+          <path d="M58 131 C56 112, 56 90, 62 76 C53 71, 54 60, 62 56 C59 40, 62 20, 74 19 C83 18, 90 30, 94 39 C104 36, 118 36, 128 39 C132 30, 139 18, 148 19 C160 20, 163 40, 160 56 C168 60, 169 71, 160 76 C166 90, 166 112, 164 131 Z"
+            fill="#fcf7f1" stroke="#2a1b20" stroke-width="3.2" stroke-linejoin="round"/>
+          <!-- Ears pink -->
+          <path d="M70 42 L74 27 L85 38" fill="#f7c0d1" opacity="0.78"/>
+          <path d="M137 38 L148 27 L152 42" fill="#f7c0d1" opacity="0.78"/>
+          <!-- Giant earnest glossy eyes staring straight at you -->
+          <circle cx="90" cy="69" r="10.5" fill="#1b1216"/>
+          <circle cx="86.5" cy="65" r="3.6" fill="#ffffff"/>
+          <circle cx="93.5" cy="73" r="1.7" fill="#ffffff"/>
+          <circle cx="132" cy="69" r="10.5" fill="#1b1216"/>
+          <circle cx="128.5" cy="65" r="3.6" fill="#ffffff"/>
+          <circle cx="135.5" cy="73" r="1.7" fill="#ffffff"/>
+          <!-- Blush -->
+          <ellipse cx="75" cy="82" rx="10" ry="5.5" fill="#ff9fb4" opacity="0.65"/>
+          <ellipse cx="147" cy="82" rx="10" ry="5.5" fill="#ff9fb4" opacity="0.65"/>
+          <!-- Tiny cute w smile -->
+          <path d="M103 82 Q107 87 111 82 Q115 87 119 82" fill="none" stroke="#2a1b20" stroke-width="2.6" stroke-linecap="round"/>
+          <!-- Little front paws sitting neatly -->
+          <path d="M72 130 C72 114, 82 108, 92 114 C98 118, 98 130, 98 130" fill="#fcf7f1" stroke="#2a1b20" stroke-width="3" stroke-linecap="round"/>
+          <path d="M150 130 C150 114, 140 108, 130 114 C124 118, 124 130, 124 130" fill="#fcf7f1" stroke="#2a1b20" stroke-width="3" stroke-linecap="round"/>
+        </svg>`,
+
+      giftHeart: `
+        <svg viewBox="0 0 220 145" xmlns="http://www.w3.org/2000/svg" class="cat-anim-pop">
+          <!-- Floating mini hearts -->
+          <path d="M52 38 C52 31, 61 31, 61 38 C61 44, 52 50, 52 50 C52 50, 43 44, 43 38 C43 31, 52 31, 52 38 Z" fill="#ff85a2" opacity="0.9"/>
+          <path d="M174 28 C174 22, 182 22, 182 28 C182 33, 174 38, 174 38 C174 38, 166 33, 166 28 C166 22, 174 22, 174 28 Z" fill="#f5dbb9" opacity="0.95"/>
+          <path d="M132 22 C132 18, 138 18, 138 22 C138 26, 132 30, 132 30 C132 30, 126 26, 126 22 C126 18, 132 18, 132 22 Z" fill="#ff9fb4" opacity="0.9"/>
+          <!-- Cute leaning cat body -->
+          <path d="M40 124 C40 104, 48 84, 56 76 C50 68, 52 58, 60 54 C57 40, 62 28, 72 30 C78 31, 83 39, 86 45 C95 43, 108 43, 117 47 C121 39, 128 31, 135 32 C145 34, 145 48, 142 58 C148 64, 148 76, 142 82 L144 108 C144 120, 134 128, 116 128 L52 128 Z"
+            fill="#fcf7f1" stroke="#2a1b20" stroke-width="3.2" stroke-linejoin="round"/>
+          <!-- Ears pink -->
+          <path d="M68 44 L72 36 L80 43" fill="#f7c0d1" opacity="0.8"/>
+          <path d="M124 44 L132 37 L135 46" fill="#f7c0d1" opacity="0.8"/>
+          <!-- Joyful glowing face -->
+          <circle cx="80" cy="68" r="6.8" fill="#1b1216"/>
+          <circle cx="78" cy="65.8" r="2.2" fill="#ffffff"/>
+          <circle cx="114" cy="68" r="6.8" fill="#1b1216"/>
+          <circle cx="112" cy="65.8" r="2.2" fill="#ffffff"/>
+          <ellipse cx="67" cy="76" rx="9" ry="5" fill="#ff9fb4" opacity="0.72"/>
+          <ellipse cx="127" cy="76" rx="9" ry="5" fill="#ff9fb4" opacity="0.72"/>
+          <path d="M90 74 Q94 79 97 74 Q100 79 104 74" fill="none" stroke="#2a1b20" stroke-width="2.6" stroke-linecap="round"/>
+          <!-- Outstretched paw offering a BIG heart -->
+          <g class="heart-anim">
+            <path d="M152 66 C152 46, 184 44, 184 68 C184 90, 152 108, 152 108 C152 108, 120 90, 120 68 C120 44, 152 46, 152 66 Z"
+              fill="#ff6f91" stroke="#2a1b20" stroke-width="2.8" stroke-linejoin="round"/>
+            <ellipse cx="137" cy="63" rx="6" ry="9" transform="rotate(-28 137 63)" fill="#ffc2d1" opacity="0.75"/>
+          </g>
+          <!-- Little paw wrapping bottom of heart -->
+          <path d="M106 102 C122 102, 134 100, 146 106 C154 110, 152 122, 140 122 C128 122, 114 118, 102 114"
+            fill="#fcf7f1" stroke="#2a1b20" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>`
+    };
+
+    const CAT_STEPS = [
+      {
+        text: 'Do you love me? ❤️',
+        svg: 'shy',
+        yesW: '122px', yesH: '52px', yesFS: '1.08rem',
+        noW: '122px',  noH: '52px',  noFS: '1.08rem',
+        gap: '16px'
+      },
+      {
+        text: 'Wait... are you sure? 🥺',
+        svg: 'hopeful',
+        yesW: '166px', yesH: '64px', yesFS: '1.35rem',
+        noW: '84px',   noH: '42px',  noFS: '0.84rem',
+        gap: '18px'
+      },
+      {
+        text: "nah that's not right...",
+        svg: 'shy',
+        yesW: '214px', yesH: '78px', yesFS: '1.65rem',
+        noW: '62px',   noH: '34px',  noFS: '0.68rem',
+        gap: '16px'
+      },
+      {
+        text: 'try again 😤',
+        svg: 'angryPuff',
+        yesW: '256px', yesH: '92px', yesFS: '1.95rem',
+        noW: '48px',   noH: '26px',  noFS: '0.54rem',
+        gap: '14px'
+      },
+      {
+        text: 'be serious...',
+        svg: 'stressed',
+        yesW: '292px', yesH: '108px', yesFS: '2.2rem',
+        noW: '36px',   noH: '22px',   noFS: '0.42rem',
+        gap: '12px'
+      },
+      {
+        text: "okay now you're just playing...",
+        svg: 'shy',
+        yesW: 'min(328px, calc(100% - 44px))', yesH: '124px', yesFS: '2.55rem',
+        noW: '28px',   noH: '18px',  noFS: '0.34rem',
+        gap: '10px'
+      },
+      {
+        text: 'okay last chance...',
+        svg: 'stare',
+        yesW: '100%',  yesH: 'clamp(124px, 22vh, 160px)', yesFS: 'clamp(2.9rem, 9vw, 4.2rem)',
+        noGone: true,
+        gap: '0px'
+      }
+    ];
+
+    const catStage = document.getElementById('catStage');
+    const catPrompt = document.getElementById('catPrompt');
+    const catButtons = document.getElementById('catButtons');
+    const catYesBtn = document.getElementById('catYesBtn');
+    const catNoBtn = document.getElementById('catNoBtn');
+    const catSubhint = document.getElementById('catSubhint');
+    let catStepIdx = 0;
+    let catAccepted = false;
+
+    function renderCatStep(idx) {
+      const st = CAT_STEPS[idx];
+      catStage.innerHTML = CAT_SVGS[st.svg];
+      catPrompt.classList.remove('accepted');
+      catPrompt.textContent = st.text;
+      catButtons.style.display = 'flex';
+      catButtons.style.gap = st.gap;
+
+      catYesBtn.style.width = st.yesW;
+      catYesBtn.style.height = st.yesH;
+      catYesBtn.style.fontSize = st.yesFS;
+      catYesBtn.style.borderRadius = st.noGone ? '22px' : '15px';
+
+      if (st.noGone) {
+        catNoBtn.classList.add('gone');
+      } else {
+        catNoBtn.classList.remove('gone');
+        catNoBtn.style.width = st.noW;
+        catNoBtn.style.height = st.noH;
+        catNoBtn.style.fontSize = st.noFS;
+        catNoBtn.style.borderRadius = idx >= 4 ? '6px' : (idx >= 2 ? '10px' : '14px');
+      }
+      catSubhint.classList.remove('show');
+    }
+
+    function openCatGame() {
+      if (catOpenLetterTimer) {
+        clearTimeout(catOpenLetterTimer);
+        catOpenLetterTimer = null;
+      }
+      catStepIdx = 0;
+      catAccepted = false;
+      renderCatStep(0);
+      openModal('catModal');
+    }
+
+    catNoBtn.addEventListener('click', () => {
+      if (catAccepted) return;
+      if (catStepIdx < CAT_STEPS.length - 1) {
+        catStepIdx++;
+        renderCatStep(catStepIdx);
+      }
+    });
+
+    catYesBtn.addEventListener('click', () => {
+      if (catAccepted) return;
+      catAccepted = true;
+      catStage.innerHTML = CAT_SVGS.giftHeart;
+      catPrompt.textContent = "I knew you'd say yes 💕";
+      catPrompt.classList.add('accepted');
+      catButtons.style.display = 'none';
+      catSubhint.classList.add('show');
+      launchCelebration();
+      catOpenLetterTimer = setTimeout(() => {
+        catOpenLetterTimer = null;
+        if (activeModal === 'catModal') {
+          openModal('letterModal');
+        }
+      }, 1500);
+    });
 
     const isFileProtocol = window.location.protocol === 'file:';
     if (isFileProtocol) {
@@ -1118,6 +1903,8 @@
         tex.encoding = THREE.sRGBEncoding;
         return tex;
       }
+
+      const starTex = makeStarTexture();
 
       function makePlaceholderPainting(item) {
         const c = document.createElement('canvas');
@@ -1532,7 +2319,7 @@
         z: PED_Z,
         radius: 3.1,
         ring: letterRing,
-        action: () => openModal('letterModal')
+        action: () => openCatGame()
       });
 
       // Vintage Music Gramophone Corner
@@ -1576,12 +2363,12 @@
 
       interactables.push({
         type: 'music',
-        label: 'Open Playlist',
+        label: 'Turn on Music',
         x: MUS_X,
         z: MUS_Z,
-        radius: 2.9,
+        radius: 3.0,
         ring: musicRing,
-        action: () => openModal('musicModal')
+        action: () => openMusicPlayer()
       });
 
       // ---------- Floating Delicate Twinkling Stars ----------
@@ -1595,7 +2382,7 @@
       const starGeo = new THREE.BufferGeometry();
       starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
       const starMat = new THREE.PointsMaterial({
-        map: makeStarTexture(),
+        map: starTex,
         size: 0.26,
         transparent: true,
         opacity: 0.82,
@@ -1606,55 +2393,200 @@
       const stars = new THREE.Points(starGeo, starMat);
       scene.add(stars);
 
-      // ---------- Bouquet 3D Builder ----------
-      function buildBouquet() {
-        const b = new THREE.Group();
+      // ---------- 3D Celebration Sparkle Burst ----------
+      const burstCount = 48;
+      const burstPos = new Float32Array(burstCount * 3);
+      const burstVel = [];
+      for (let i = 0; i < burstCount; i++) {
+        burstPos[i * 3] = 0;
+        burstPos[i * 3 + 1] = -10;
+        burstPos[i * 3 + 2] = 0;
+        burstVel.push(new THREE.Vector3());
+      }
+      const burstGeo = new THREE.BufferGeometry();
+      burstGeo.setAttribute('position', new THREE.BufferAttribute(burstPos, 3));
+      const burstMat = new THREE.PointsMaterial({
+        map: starTex,
+        size: 0.34,
+        color: 0xffe4b5,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+      const burstPoints = new THREE.Points(burstGeo, burstMat);
+      scene.add(burstPoints);
+      let burstActive = false;
+      let burstAge = 0;
 
-        // Kraft paper wrap cone
-        const wrap = new THREE.Mesh(
-          new THREE.ConeGeometry(0.22, 0.34, 14, 1, true),
-          new THREE.MeshStandardMaterial({ color: 0xd8b894, roughness: 0.82, side: THREE.DoubleSide })
+      function trigger3DBurst(ox, oy, oz) {
+        burstActive = true;
+        burstAge = 0;
+        const arr = burstGeo.attributes.position.array;
+        for (let i = 0; i < burstCount; i++) {
+          arr[i * 3]     = ox + (Math.random() - 0.5) * 0.4;
+          arr[i * 3 + 1] = oy + (Math.random() - 0.5) * 0.2;
+          arr[i * 3 + 2] = oz + (Math.random() - 0.5) * 0.4;
+          const a = Math.random() * Math.PI * 2;
+          const sp = 0.8 + Math.random() * 2.1;
+          burstVel[i].set(Math.cos(a) * sp, 1.8 + Math.random() * 2.8, Math.sin(a) * sp);
+        }
+        burstGeo.attributes.position.needsUpdate = true;
+        burstMat.opacity = 1;
+      }
+
+      // ---------- Wedding Ring with Big Diamond Builders ----------
+      function buildDiamondMesh(scale) {
+        const dg = new THREE.Group();
+        const diamondMat = new THREE.MeshStandardMaterial({
+          color: 0xeef9ff,
+          emissive: 0xcbeeff,
+          emissiveIntensity: 0.65,
+          metalness: 0.92,
+          roughness: 0.05,
+          flatShading: true
+        });
+        // Crown (top faceted flat table)
+        const crown = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.056 * scale, 0.098 * scale, 0.044 * scale, 8),
+          diamondMat
         );
-        wrap.position.y = -0.06;
-        wrap.rotation.x = Math.PI;
-        b.add(wrap);
-
-        // Ribbon bow
-        const ribbon = new THREE.Mesh(
-          new THREE.TorusGeometry(0.09, 0.022, 8, 18),
-          new THREE.MeshStandardMaterial({ color: 0xc94c68, roughness: 0.5 })
+        crown.position.y = 0.022 * scale;
+        dg.add(crown);
+        // Pavilion (bottom sparkling point)
+        const pavilion = new THREE.Mesh(
+          new THREE.ConeGeometry(0.098 * scale, 0.115 * scale, 8),
+          diamondMat
         );
-        ribbon.rotation.x = Math.PI / 2;
-        ribbon.position.y = -0.08;
-        b.add(ribbon);
+        pavilion.rotation.x = Math.PI;
+        pavilion.position.y = -0.0575 * scale;
+        dg.add(pavilion);
+        // Inner bright flash sheen
+        const glint = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.055 * scale, 0),
+          new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.65 })
+        );
+        glint.position.y = 0.026 * scale;
+        dg.add(glint);
+        return dg;
+      }
 
-        // Green leaves
-        const leafMat = new THREE.MeshStandardMaterial({ color: 0x2f6b44, roughness: 0.72 });
-        for (let i = 0; i < 6; i++) {
-          const a = (i / 6) * Math.PI * 2;
-          const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.18, 6), leafMat);
-          leaf.position.set(Math.cos(a) * 0.14, 0.1, Math.sin(a) * 0.14);
-          leaf.rotation.z = -Math.cos(a) * 0.55;
-          leaf.rotation.x = Math.sin(a) * 0.55;
-          b.add(leaf);
+      function buildRingBox() {
+        const box = new THREE.Group();
+        const velvetMat = new THREE.MeshStandardMaterial({ color: 0x5c1122, roughness: 0.78, metalness: 0.05 });
+        const satinMat = new THREE.MeshStandardMaterial({ color: 0xf7eee2, roughness: 0.55 });
+        const platinumGoldMat = new THREE.MeshStandardMaterial({ color: 0xf4d897, roughness: 0.14, metalness: 0.95 });
+
+        // Base box
+        const base = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.15, 0.28), velvetMat);
+        base.position.y = 0.075;
+        base.castShadow = true;
+        box.add(base);
+
+        // Gold trim around base rim
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(0.312, 0.018, 0.292), goldMat);
+        trim.position.y = 0.145;
+        box.add(trim);
+
+        // Inner velvet/satin pillow
+        const inner = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.03, 0.23), satinMat);
+        inner.position.y = 0.155;
+        box.add(inner);
+
+        // Open hinged lid
+        const lidGroup = new THREE.Group();
+        lidGroup.position.set(0, 0.15, -0.14);
+        const lid = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.12, 0.28), velvetMat);
+        lid.position.set(0, 0.06, 0.14);
+        lidGroup.add(lid);
+        const lidSatin = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.02, 0.23), satinMat);
+        lidSatin.position.set(0, 0.005, 0.14);
+        lidGroup.add(lidSatin);
+        lidGroup.rotation.x = -Math.PI * 0.56;
+        box.add(lidGroup);
+
+        // Engagement ring standing prominently inside the box
+        const ringGroup = new THREE.Group();
+        ringGroup.position.set(0, 0.24, 0.0);
+
+        const band = new THREE.Mesh(
+          new THREE.TorusGeometry(0.092, 0.019, 14, 32),
+          platinumGoldMat
+        );
+        ringGroup.add(band);
+
+        // 4 subtle prongs hugging the big diamond
+        for (let i = 0; i < 4; i++) {
+          const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+          const prong = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.011, 0.095, 6), platinumGoldMat);
+          prong.position.set(Math.cos(a) * 0.048, 0.128, Math.sin(a) * 0.048);
+          prong.rotation.z = -Math.cos(a) * 0.28;
+          prong.rotation.x = Math.sin(a) * 0.28;
+          ringGroup.add(prong);
         }
 
-        // Roses (deep crimson & soft blush pink)
-        const roseColors = [0xb82644, 0xd64568, 0xe87b97, 0x9c1b36, 0xf09db2];
-        const offsets = [
-          [0, 0.16, 0], [0.09, 0.14, 0.06], [-0.09, 0.14, 0.05],
-          [0.07, 0.14, -0.08], [-0.08, 0.14, -0.07], [0, 0.19, 0.08], [0.02, 0.18, -0.09]
+        // Big sparkling diamond!
+        const bigDiamond = buildDiamondMesh(1.32);
+        bigDiamond.position.set(0, 0.195, 0);
+        ringGroup.add(bigDiamond);
+
+        // Local sparkle light + animated star sprites right around the diamond
+        const ringLight = new THREE.PointLight(0xeef8ff, 1.35, 3.0);
+        ringLight.position.set(0, 0.26, 0.16);
+        ringGroup.add(ringLight);
+
+        const sparkles = [];
+        const sparkleOffsets = [
+          [0.14, 0.28, 0.06, 0.17],
+          [-0.14, 0.25, 0.05, 0.14],
+          [0.0, 0.36, 0.03, 0.2],
+          [0.09, 0.18, 0.11, 0.13]
         ];
-        offsets.forEach(([x, y, z], i) => {
-          const rose = new THREE.Mesh(
-            new THREE.SphereGeometry(0.075, 12, 10),
-            new THREE.MeshStandardMaterial({ color: roseColors[i % roseColors.length], roughness: 0.55 })
-          );
-          rose.position.set(x, y, z);
-          b.add(rose);
+        sparkleOffsets.forEach(([sx, sy, sz, sc]) => {
+          const spMat = new THREE.SpriteMaterial({
+            map: starTex,
+            color: 0xffffff,
+            transparent: true,
+            opacity: 0.9,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          });
+          const sp = new THREE.Sprite(spMat);
+          sp.position.set(sx, sy, sz);
+          sp.scale.set(sc, sc, 1);
+          ringGroup.add(sp);
+          sparkles.push({ sp, baseScale: sc });
         });
 
-        return b;
+        box.add(ringGroup);
+        box.userData.ringGroup = ringGroup;
+        box.userData.diamond = bigDiamond;
+        box.userData.sparkles = sparkles;
+        box.userData.ringLight = ringLight;
+        return box;
+      }
+
+      function buildHandRing() {
+        const rg = new THREE.Group();
+        const band = new THREE.Mesh(
+          new THREE.TorusGeometry(0.062, 0.013, 12, 24),
+          new THREE.MeshStandardMaterial({ color: 0xf4d897, roughness: 0.16, metalness: 0.95 })
+        );
+        band.rotation.x = Math.PI / 2;
+        rg.add(band);
+        const d = buildDiamondMesh(0.75);
+        d.position.set(0, 0.01, 0.095);
+        d.rotation.x = Math.PI / 2;
+        rg.add(d);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: starTex, color: 0xffffff, transparent: true, opacity: 0.85,
+          blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        sp.position.set(0, 0.02, 0.13);
+        sp.scale.set(0.16, 0.16, 1);
+        rg.add(sp);
+        rg.userData.sp = sp;
+        return rg;
       }
 
       // ---------- Stylized 3D Characters ----------
@@ -1769,14 +2701,23 @@
           headGroup.add(hairTop);
         }
 
-        const bouquet = buildBouquet();
-        bouquet.visible = false;
-        rightArm.add(bouquet);
-        bouquet.position.set(0, -0.52, 0.09);
-        bouquet.rotation.x = Math.PI * 0.35;
+        let ringBox = null;
+        let handRing = null;
+        if (!isGirl) {
+          ringBox = buildRingBox();
+          ringBox.visible = false;
+          rightArm.add(ringBox);
+          ringBox.position.set(0, -0.52, 0.12);
+          ringBox.rotation.set(0.95, -0.32, 0);
+        } else {
+          handRing = buildHandRing();
+          handRing.visible = false;
+          leftArm.add(handRing);
+          handRing.position.set(0, -0.49, 0.02);
+        }
 
         scene.add(g);
-        return { group: g, bodyGroup, headGroup, leftLeg, rightLeg, leftArm, rightArm, bouquet, phase: 0 };
+        return { group: g, bodyGroup, headGroup, leftLeg, rightLeg, leftArm, rightArm, ringBox, handRing, phase: 0 };
       }
 
       const girl = buildCharacter(true);
@@ -1802,37 +2743,20 @@
         updateControlUI();
       });
 
-      // ---------- Flower Proposal / Gift Cutscene ----------
+      // ---------- Wedding Ring Proposal Cutscene ----------
       const cutsceneBar = document.getElementById('cutsceneBar');
       const cutsceneText = document.getElementById('cutsceneText');
+      const skipCutsceneBtn = document.getElementById('skipCutsceneBtn');
+      const proposalOverlay = document.getElementById('proposalOverlay');
+      const rejectionOverlay = document.getElementById('rejectionOverlay');
+
       let cutsceneActive = false;
+      let cutscenePhase = 'idle'; // 'walk' | 'kneel' | 'ask' | 'celebrate' | 'rejected'
       let cutsceneTime = 0;
-      const CUTSCENE_DUR = 5.4;
 
-      function startCutscene() {
-        cutsceneActive = true;
-        cutsceneTime = 0;
-        document.body.classList.add('in-cutscene');
-        cutsceneBar.classList.add('show');
-        cutsceneText.textContent = 'Man3oom is walking over with flowers...';
-
-        girl.group.position.set(-0.45, 0, 5.3);
-        girl.group.rotation.y = Math.PI * 0.5;
-        boy.group.position.set(1.75, 0, 5.3);
-        boy.group.rotation.y = -Math.PI * 0.5;
-
-        boy.bouquet.visible = true;
-        girl.bouquet.visible = false;
-      }
-
-      function finishCutscene() {
-        cutsceneActive = false;
-        document.body.classList.remove('in-cutscene');
-        cutsceneBar.classList.remove('show');
-
-        // Reset poses cleanly so gameplay starts smoothly
+      function resetCharacterPoses() {
         boy.bodyGroup.position.set(0, 0, 0);
-        boy.bodyGroup.rotation.x = 0;
+        boy.bodyGroup.rotation.set(0, 0, 0);
         boy.leftLeg.position.set(-0.13, 0.72, 0);
         boy.leftLeg.rotation.set(0, 0, 0);
         boy.rightLeg.position.set(0.13, 0.72, 0);
@@ -1842,14 +2766,106 @@
         boy.headGroup.rotation.set(0, 0, 0);
 
         girl.bodyGroup.position.set(0, 0, 0);
-        girl.bodyGroup.rotation.x = 0;
+        girl.bodyGroup.rotation.set(0, 0, 0);
+        girl.leftLeg.position.set(-0.13, 0.72, 0);
+        girl.leftLeg.rotation.set(0, 0, 0);
+        girl.rightLeg.position.set(0.13, 0.72, 0);
+        girl.rightLeg.rotation.set(0, 0, 0);
         girl.leftArm.rotation.set(0, 0, 0);
         girl.rightArm.rotation.set(0, 0, 0);
         girl.headGroup.rotation.set(0, 0, 0);
+      }
 
-        // Keep bouquet in Maryoma's hands (or hide if you prefer empty hands after)
-        boy.bouquet.visible = false;
-        girl.bouquet.visible = true;
+      function applyBoyKneelPose(ease) {
+        boy.bodyGroup.position.y = -0.34 * ease;
+        boy.bodyGroup.rotation.x = 0.14 * ease;
+        boy.leftLeg.rotation.x = -1.25 * ease;
+        boy.leftLeg.position.y = 0.72 - 0.18 * ease;
+        boy.rightLeg.rotation.x = 0.35 * ease;
+        boy.rightLeg.position.y = 0.72 - 0.25 * ease;
+        boy.rightArm.rotation.x = -1.18 * ease;
+        boy.rightArm.rotation.z = -0.14 * ease;
+        boy.headGroup.rotation.x = -0.16 * ease;
+        if (boy.ringBox) {
+          boy.ringBox.rotation.x = 0.35 + (1.04 - 0.35) * ease;
+          boy.ringBox.rotation.y = -0.58 * ease;
+        }
+      }
+
+      function startCutscene() {
+        stopCelebration();
+        closeAllModals();
+        rejectionOverlay.classList.remove('show');
+        proposalOverlay.classList.remove('show');
+        resetCharacterPoses();
+
+        cutsceneActive = true;
+        cutscenePhase = 'walk';
+        cutsceneTime = 0;
+
+        document.body.classList.add('in-cutscene');
+        cutsceneBar.classList.add('show');
+        skipCutsceneBtn.style.display = 'inline-block';
+        skipCutsceneBtn.textContent = 'Skip';
+        cutsceneText.textContent = 'Man3oom is walking over with something special...';
+
+        girl.group.position.set(-0.48, 0, 5.3);
+        girl.group.rotation.y = Math.PI * 0.5;
+        boy.group.position.set(1.75, 0, 5.3);
+        boy.group.rotation.y = -Math.PI * 0.5;
+
+        boy.ringBox.visible = true;
+        boy.ringBox.userData.ringLight.intensity = 1.4;
+        girl.handRing.visible = false;
+      }
+
+      function enterAskPhase() {
+        cutscenePhase = 'ask';
+        cutsceneTime = 0;
+        boy.group.position.set(0.55, 0, 5.3);
+        boy.group.rotation.y = -Math.PI * 0.5;
+        applyBoyKneelPose(1);
+        girl.headGroup.rotation.set(0.12, 0, 0);
+        boy.ringBox.visible = true;
+        boy.ringBox.userData.ringLight.intensity = 1.55;
+        cutsceneBar.classList.remove('show');
+        proposalOverlay.classList.add('show');
+      }
+
+      function acceptProposal() {
+        if (cutscenePhase !== 'ask') return;
+        proposalOverlay.classList.remove('show');
+        cutscenePhase = 'celebrate';
+        cutsceneTime = 0;
+
+        cutsceneBar.classList.add('show');
+        skipCutsceneBtn.style.display = 'inline-block';
+        skipCutsceneBtn.textContent = 'Continue';
+        cutsceneText.textContent = 'She said YES! 💍✨ Welcome to the museum';
+
+        launchCelebration();
+        trigger3DBurst(0.05, 1.35, 5.3);
+      }
+
+      function rejectProposal() {
+        if (cutscenePhase !== 'ask') return;
+        proposalOverlay.classList.remove('show');
+        cutsceneBar.classList.remove('show');
+        cutscenePhase = 'rejected';
+        rejectionOverlay.classList.add('show');
+      }
+
+      function finishCutscene() {
+        cutsceneActive = false;
+        cutscenePhase = 'idle';
+        document.body.classList.remove('in-cutscene');
+        cutsceneBar.classList.remove('show');
+        proposalOverlay.classList.remove('show');
+
+        resetCharacterPoses();
+        boy.ringBox.visible = false;
+        boy.ringBox.userData.ringLight.intensity = 0;
+        girl.handRing.visible = true;
 
         girl.group.position.set(-0.75, 0, 5.4);
         girl.group.rotation.y = Math.PI;
@@ -1857,7 +2873,59 @@
         boy.group.rotation.y = Math.PI;
       }
 
-      document.getElementById('skipCutsceneBtn').addEventListener('click', finishCutscene);
+      function resetToHomeSplash() {
+        stopCelebration();
+        closeAllModals();
+        rejectionOverlay.classList.remove('show');
+        proposalOverlay.classList.remove('show');
+        cutsceneBar.classList.remove('show');
+
+        cutsceneActive = false;
+        cutscenePhase = 'idle';
+        cutsceneTime = 0;
+        document.body.classList.remove('in-cutscene');
+
+        resetCharacterPoses();
+        boy.ringBox.visible = false;
+        boy.ringBox.userData.ringLight.intensity = 0;
+        girl.handRing.visible = false;
+        girl.group.position.set(-0.75, 0, 5.4);
+        girl.group.rotation.y = Math.PI;
+        boy.group.position.set(0.75, 0, 5.6);
+        boy.group.rotation.y = Math.PI;
+
+        controllingGirl = true;
+        updateControlUI();
+
+        viewedSet.clear();
+        progressPill.textContent = `0 / ${PAINTINGS_DATA.length}`;
+
+        // Reset music state so HUD stays hidden again until visiting the gramophone
+        audio.pause();
+        audio.currentTime = 0;
+        musicUnlocked = false;
+        isNearMusic = false;
+        updateMusicHudVisibility();
+
+        camYaw = Math.PI;
+        camPitch = 0.24;
+        camDist = 5.0;
+
+        document.getElementById('splash').classList.remove('hidden');
+      }
+
+      document.getElementById('proposalYesBtn').addEventListener('click', acceptProposal);
+      document.getElementById('proposalNoBtn').addEventListener('click', rejectProposal);
+      document.getElementById('backHomeBtn').addEventListener('click', resetToHomeSplash);
+
+      skipCutsceneBtn.addEventListener('click', () => {
+        if (cutscenePhase === 'walk' || cutscenePhase === 'kneel') {
+          enterAskPhase();
+        } else if (cutscenePhase === 'celebrate') {
+          finishCutscene();
+        }
+      });
+
       document.getElementById('replayMomentBtn').addEventListener('click', () => {
         closeAllModals();
         startCutscene();
@@ -1867,8 +2935,15 @@
       const keys = {};
       window.addEventListener('keydown', (e) => {
         keys[e.code] = true;
-        if (e.code === 'Escape') closeAllModals();
-        if (cutsceneActive && e.code === 'Space') { finishCutscene(); return; }
+        if (e.code === 'Escape') {
+          if (activeModal) closeAllModals();
+          return;
+        }
+        if (cutsceneActive && e.code === 'Space') {
+          if (cutscenePhase === 'walk' || cutscenePhase === 'kneel') enterAskPhase();
+          else if (cutscenePhase === 'celebrate') finishCutscene();
+          return;
+        }
         if (!cutsceneActive && !activeModal && (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter')) {
           if (nearestInteract) nearestInteract.action();
         }
@@ -1946,8 +3021,8 @@
           if (hits.length > 0 && hits[0].object.userData.interact) {
             const info = hits[0].object.userData.interact;
             if (info.type === 'photo') openPhotoModal(info.data);
-            else if (info.type === 'letter') openModal('letterModal');
-            else if (info.type === 'music') openModal('musicModal');
+            else if (info.type === 'letter') openCatGame();
+            else if (info.type === 'music') openMusicPlayer();
           }
         }
       });
@@ -2002,76 +3077,112 @@
         }
       }
 
+      function updateRingSparkles(t) {
+        if (boy.ringBox && boy.ringBox.visible) {
+          const d = boy.ringBox.userData.diamond;
+          d.rotation.y = t * 1.4;
+          boy.ringBox.userData.sparkles.forEach((s, idx) => {
+            const pulse = 0.5 + 0.5 * Math.sin(t * 5.2 + idx * 1.7);
+            const sc = s.baseScale * (0.45 + pulse * 0.9);
+            s.sp.scale.set(sc, sc, 1);
+            s.sp.material.opacity = 0.35 + pulse * 0.65;
+          });
+        }
+        if (girl.handRing && girl.handRing.visible && girl.handRing.userData.sp) {
+          const pulse = 0.5 + 0.5 * Math.sin(t * 4.2);
+          const sc = 0.1 + pulse * 0.1;
+          girl.handRing.userData.sp.scale.set(sc, sc, 1);
+          girl.handRing.userData.sp.material.opacity = 0.3 + pulse * 0.6;
+        }
+      }
+
       function updateCutscene(dt, t) {
         cutsceneTime += dt;
         const p = cutsceneTime;
 
-        if (p < 1.3) {
-          // Phase 1: Man3oom walks up to Maryoma
-          const k = p / 1.3;
-          boy.group.position.x = THREE.MathUtils.lerp(1.75, 0.52, k);
+        let targetCamX = 0.4 + Math.sin(t * 0.45) * 0.35;
+        let targetCamY = 1.65;
+        let targetCamZ = 8.4;
+        let lookY = 1.05;
+
+        if (cutscenePhase === 'walk') {
+          const k = THREE.MathUtils.clamp(p / 1.3, 0, 1);
+          boy.group.position.x = THREE.MathUtils.lerp(1.75, 0.55, k);
           boy.group.rotation.y = -Math.PI * 0.5;
           animateChar(boy, dt, 0.85);
           girl.headGroup.rotation.y = THREE.MathUtils.lerp(0, 0.15, k);
-          cutsceneText.textContent = 'Man3oom is walking over with flowers...';
-        } else if (p < 2.6) {
-          // Phase 2: Kneel on one knee & extend bouquet
-          const k = THREE.MathUtils.clamp((p - 1.3) / 1.0, 0, 1);
-          const ease = k * k * (3 - 2 * k);
-          boy.bodyGroup.position.y = -0.34 * ease;
-          boy.bodyGroup.rotation.x = 0.14 * ease;
-          boy.leftLeg.rotation.x = -1.25 * ease;
-          boy.leftLeg.position.y = 0.72 - 0.18 * ease;
-          boy.rightLeg.rotation.x = 0.35 * ease;
-          boy.rightLeg.position.y = 0.72 - 0.25 * ease;
-          boy.rightArm.rotation.x = -1.15 * ease;
-          boy.rightArm.rotation.z = -0.18 * ease;
-          boy.headGroup.rotation.x = -0.16 * ease;
-          girl.headGroup.rotation.x = 0.12 * ease;
-          cutsceneText.textContent = 'On one knee, just for you...';
-        } else if (p < 4.1) {
-          // Phase 3: Hand-off! Bouquet transfers to Maryoma
-          const k = THREE.MathUtils.clamp((p - 2.6) / 0.65, 0, 1);
-          boy.bodyGroup.position.y = -0.34;
-          boy.bodyGroup.rotation.x = 0.14;
-          boy.leftLeg.rotation.x = -1.25;
-          boy.rightLeg.rotation.x = 0.35;
-          boy.rightArm.rotation.x = -1.15;
-          boy.headGroup.rotation.x = -0.16;
-
-          girl.rightArm.rotation.x = -0.85 * Math.sin(k * Math.PI);
-          girl.headGroup.rotation.x = 0.14 * Math.sin(k * Math.PI * 1.4);
-
-          if (k > 0.45 && boy.bouquet.visible) {
-            boy.bouquet.visible = false;
-            girl.bouquet.visible = true;
+          if (k >= 1) {
+            cutscenePhase = 'kneel';
+            cutsceneTime = 0;
+            cutsceneText.textContent = 'On one knee, just for you...';
           }
-          cutsceneText.textContent = 'Happy Birthday, Maryoma ♥';
-        } else if (p < CUTSCENE_DUR) {
-          // Phase 4: Stand back up smoothly
-          const k = THREE.MathUtils.clamp((p - 4.1) / 1.2, 0, 1);
-          const ease = 1 - k * k * (3 - 2 * k);
-          boy.bodyGroup.position.y = -0.34 * ease;
-          boy.bodyGroup.rotation.x = 0.14 * ease;
-          boy.leftLeg.rotation.x = -1.25 * ease;
-          boy.leftLeg.position.y = 0.72 - 0.18 * ease;
-          boy.rightLeg.rotation.x = 0.35 * ease;
-          boy.rightLeg.position.y = 0.72 - 0.25 * ease;
-          boy.rightArm.rotation.x = -1.15 * ease;
-          boy.rightArm.rotation.z = -0.18 * ease;
-          boy.headGroup.rotation.x = -0.16 * ease;
-          girl.headGroup.rotation.x = 0;
-          cutsceneText.textContent = 'Now let’s explore the museum together';
-        } else {
-          finishCutscene();
+        } else if (cutscenePhase === 'kneel') {
+          const k = THREE.MathUtils.clamp(p / 1.15, 0, 1);
+          const ease = k * k * (3 - 2 * k);
+          applyBoyKneelPose(ease);
+          girl.headGroup.rotation.x = 0.12 * ease;
+          targetCamX = 0.25;
+          targetCamY = 1.48;
+          targetCamZ = THREE.MathUtils.lerp(8.4, 7.1, ease);
+          lookY = 0.96;
+          if (k >= 1) {
+            enterAskPhase();
+          }
+        } else if (cutscenePhase === 'ask') {
+          applyBoyKneelPose(1);
+          girl.headGroup.rotation.x = 0.12 + Math.sin(t * 2.1) * 0.03;
+          targetCamX = 0.2 + Math.sin(t * 0.5) * 0.22;
+          targetCamY = 1.5;
+          targetCamZ = 7.05;
+          lookY = 0.96;
+        } else if (cutscenePhase === 'celebrate') {
+          // 0 -> 1.1s: transfer ring to Maryoma's hand + happy jump
+          // 1.1 -> 2.4s: boy stands up smoothly
+          // 2.4 -> 3.8s: joyful bounce & enter museum!
+          if (p < 1.1) {
+            const k = p / 1.1;
+            applyBoyKneelPose(1);
+            girl.leftArm.rotation.x = -0.82 * Math.sin(k * Math.PI * 0.85);
+            girl.rightArm.rotation.x = -0.55 * Math.sin(k * Math.PI * 0.85);
+            girl.bodyGroup.position.y = Math.abs(Math.sin(k * Math.PI * 2)) * 0.12;
+            if (k > 0.4 && boy.ringBox.visible) {
+              boy.ringBox.visible = false;
+              boy.ringBox.userData.ringLight.intensity = 0;
+              girl.handRing.visible = true;
+            }
+          } else if (p < 2.4) {
+            const k = THREE.MathUtils.clamp((p - 1.1) / 1.3, 0, 1);
+            const ease = 1 - k * k * (3 - 2 * k);
+            applyBoyKneelPose(ease);
+            girl.bodyGroup.position.y = Math.abs(Math.sin(p * 6.2)) * 0.11;
+            girl.leftArm.rotation.x = -0.35 + Math.sin(p * 6.2) * 0.2;
+            girl.rightArm.rotation.x = -0.35 - Math.sin(p * 6.2) * 0.2;
+          } else if (p < 3.9) {
+            applyBoyKneelPose(0);
+            boy.bodyGroup.position.y = Math.abs(Math.sin(p * 6.0)) * 0.08;
+            girl.bodyGroup.position.y = Math.abs(Math.sin(p * 6.0 + 0.5)) * 0.09;
+            boy.leftArm.rotation.z = -0.35 - Math.abs(Math.sin(p * 5)) * 0.4;
+            boy.rightArm.rotation.z = 0.35 + Math.abs(Math.sin(p * 5)) * 0.4;
+            girl.leftArm.rotation.x = -0.25;
+            girl.rightArm.rotation.x = -0.25;
+          } else {
+            finishCutscene();
+            return;
+          }
+          targetCamX = 0.22 + Math.sin(t * 0.6) * 0.32;
+          targetCamY = 1.62;
+          targetCamZ = 7.9;
+          lookY = 1.08;
+        } else if (cutscenePhase === 'rejected') {
+          applyBoyKneelPose(1);
+          targetCamX = 0.25;
+          targetCamY = 1.5;
+          targetCamZ = 7.3;
+          lookY = 0.96;
         }
 
-        // Gentle cinematic camera framing during cutscene
-        const targetCamX = 0.4 + Math.sin(t * 0.45) * 0.35;
-        const targetCamY = 1.65;
-        const targetCamZ = 8.4;
-        camera.position.lerp(new THREE.Vector3(targetCamX, targetCamY, targetCamZ), Math.min(1, dt * 4));
-        camera.lookAt(0.45, 1.05, 5.3);
+        camera.position.lerp(new THREE.Vector3(targetCamX, targetCamY, targetCamZ), Math.min(1, dt * 4.5));
+        camera.lookAt(0.18, lookY, 5.3);
       }
 
       const interactBtn = document.getElementById('interactBtn');
@@ -2120,6 +3231,22 @@
         stars.rotation.y = t * 0.015;
         stars.position.y = Math.sin(t * 0.55) * 0.22;
         starMat.opacity = 0.62 + Math.sin(t * 1.8) * 0.22;
+
+        updateRingSparkles(t);
+
+        if (burstActive) {
+          burstAge += dt;
+          const arr = burstGeo.attributes.position.array;
+          for (let i = 0; i < burstCount; i++) {
+            burstVel[i].y -= 3.8 * dt;
+            arr[i * 3]     += burstVel[i].x * dt;
+            arr[i * 3 + 1] += burstVel[i].y * dt;
+            arr[i * 3 + 2] += burstVel[i].z * dt;
+          }
+          burstGeo.attributes.position.needsUpdate = true;
+          burstMat.opacity = Math.max(0, 1 - burstAge / 2.2);
+          if (burstAge >= 2.2) burstActive = false;
+        }
 
         if (cutsceneActive) {
           updateCutscene(dt, t);
@@ -2185,16 +3312,26 @@
         animateChar(companion, dt, compMoveRatio);
 
         let best = null, bestDist = Infinity;
+        let nearMusicNow = false;
         for (const it of interactables) {
           const d = Math.hypot(player.group.position.x - it.x, player.group.position.z - it.z);
           it.ring.material.opacity = d < it.radius
             ? 0.65 + Math.sin(t * 5) * 0.2
             : 0.22 + Math.sin(t * 2) * 0.06;
+          if (it.type === 'music' && d < it.radius) {
+            nearMusicNow = true;
+            it.label = musicUnlocked ? 'Open Playlist' : 'Turn on Music';
+          }
           if (d < it.radius && d < bestDist) {
             best = it;
             bestDist = d;
           }
         }
+        if (nearMusicNow !== isNearMusic) {
+          isNearMusic = nearMusicNow;
+          updateMusicHudVisibility();
+        }
+
         nearestInteract = best;
         if (best && !activeModal) {
           interactText.textContent = best.label;
