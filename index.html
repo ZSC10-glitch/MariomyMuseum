@@ -3,12 +3,19 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="screen-orientation" content="landscape" />
+  <meta name="theme-color" content="#110c10" />
   <title>Maryomy — The Museum</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Cairo:wght@600;700&family=Caveat:wght@600&family=Cormorant+Garamond:ital,wght@0,600;1,600&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;1,500&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
+      --app-w: 100vw;
+      --app-h: 100vh;
       --bg: #110c10;
       --panel: rgba(20, 14, 19, 0.84);
       --border: rgba(229, 184, 135, 0.28);
@@ -32,19 +39,36 @@
       user-select: none;
     }
 
+    @supports (height: 100svh) {
+      :root { --app-h: 100svh; }
+    }
+    @supports (height: 100dvh) {
+      :root { --app-h: 100dvh; }
+    }
+
     html, body {
       width: 100%;
-      height: 100%;
+      height: var(--app-h);
+      min-height: 100%;
       overflow: hidden;
+      overscroll-behavior: none;
       background: var(--bg);
       color: var(--text);
       font-family: 'Inter', sans-serif;
     }
+    body.pseudo-fullscreen {
+      position: fixed;
+      inset: 0;
+      width: var(--app-w);
+      height: var(--app-h);
+    }
 
     #gameCanvas {
+      position: fixed;
+      inset: 0;
       display: block;
-      width: 100vw;
-      height: 100vh;
+      width: var(--app-w);
+      height: var(--app-h);
       touch-action: none;
       cursor: grab;
     }
@@ -54,8 +78,8 @@
     #celebrationCanvas {
       position: fixed;
       inset: 0;
-      width: 100vw;
-      height: 100vh;
+      width: var(--app-w);
+      height: var(--app-h);
       pointer-events: none;
       z-index: 80;
     }
@@ -88,13 +112,53 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      justify-content: safe center;
       text-align: center;
       gap: 14px;
-      padding: 24px;
+      padding: max(18px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       background:
         radial-gradient(circle at 50% 42%, rgba(229, 184, 135, 0.18), transparent 55%),
         #0d080c;
       transition: opacity 0.65s ease, visibility 0.65s ease;
+    }
+    .splash-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .splash-actions .open-btn {
+      margin-top: 0;
+    }
+    .splash-fs-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 12px 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(229, 184, 135, 0.42);
+      background: rgba(24, 17, 22, 0.72);
+      color: var(--accent-soft);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.18s ease;
+    }
+    .splash-fs-btn:hover, .splash-fs-btn:active {
+      background: rgba(229, 184, 135, 0.18);
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .splash-fs-btn svg {
+      width: 16px;
+      height: 16px;
+      fill: currentColor;
+      flex-shrink: 0;
     }
     .splash.hidden {
       opacity: 0;
@@ -154,13 +218,20 @@
     .hud-top {
       position: fixed;
       top: calc(12px + env(safe-area-inset-top));
-      left: 12px;
-      right: 12px;
+      left: calc(12px + env(safe-area-inset-left));
+      right: calc(12px + env(safe-area-inset-right));
       z-index: 25;
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .hud-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
       pointer-events: none;
     }
     .hud-group {
@@ -169,6 +240,14 @@
       align-items: center;
       gap: 8px;
       pointer-events: auto;
+    }
+    .hud-right .hud-group {
+      justify-content: flex-end;
+    }
+    button.pill.active-mode {
+      border-color: rgba(229, 184, 135, 0.72);
+      background: rgba(229, 184, 135, 0.16);
+      color: var(--accent-soft);
     }
     /* Music HUD hidden initially until near the gramophone / turned on */
     #musicHudGroup {
@@ -289,6 +368,9 @@
       transform: translate(-50%, 18px);
       z-index: 45;
       width: min(92vw, 430px);
+      max-height: calc(var(--app-h) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       padding: 20px 22px 22px;
       border-radius: 22px;
       background: rgba(22, 14, 19, 0.88);
@@ -361,7 +443,10 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      justify-content: safe center;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: max(16px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
       background: rgba(11, 7, 10, 0.92);
       backdrop-filter: blur(12px);
       -webkit-backdrop-filter: blur(12px);
@@ -377,6 +462,9 @@
     }
     .rejection-card {
       width: min(92vw, 420px);
+      max-height: calc(var(--app-h) - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       padding: 34px 28px 30px;
       border-radius: 24px;
       background:
@@ -408,6 +496,35 @@
       font-weight: 500;
       line-height: 1.65;
       max-width: 320px;
+    }
+
+    /* Subtle dismissible toast for fullscreen fallback / portrait landscape hint */
+    .ui-toast {
+      position: fixed;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translate(-50%, 14px);
+      z-index: 140;
+      max-width: min(92vw, 440px);
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(22, 14, 20, 0.92);
+      border: 1px solid rgba(229, 184, 135, 0.45);
+      color: var(--accent-soft);
+      font-size: 0.76rem;
+      line-height: 1.4;
+      text-align: center;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
+    }
+    .ui-toast.show {
+      opacity: 1;
+      visibility: visible;
+      transform: translate(-50%, 0);
     }
 
     /* Subtle notice shown ONLY on file:// local preview */
@@ -481,8 +598,8 @@
     /* Desktop controls hint */
     .controls-hint {
       position: fixed;
-      bottom: 14px;
-      right: 16px;
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      right: calc(16px + env(safe-area-inset-right));
       z-index: 20;
       padding: 6px 12px;
       border-radius: 999px;
@@ -497,7 +614,7 @@
     .joystick {
       position: fixed;
       bottom: calc(26px + env(safe-area-inset-bottom));
-      left: 22px;
+      left: calc(22px + env(safe-area-inset-left));
       width: 112px;
       height: 112px;
       border-radius: 50%;
@@ -545,7 +662,10 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 12px;
+      justify-content: safe center;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
       opacity: 0;
       visibility: hidden;
       transition: opacity 0.25s ease, visibility 0.25s ease;
@@ -557,7 +677,7 @@
     .modal-close {
       position: fixed;
       top: calc(14px + env(safe-area-inset-top));
-      right: 14px;
+      right: calc(14px + env(safe-area-inset-right));
       width: 40px;
       height: 40px;
       border-radius: 50%;
@@ -616,6 +736,9 @@
     /* Playlist Modal */
     .playlist-card {
       width: min(92vw, 460px);
+      max-height: calc(var(--app-h) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       background: #1b1318;
       border: 1px solid var(--border);
       border-radius: 22px;
@@ -735,7 +858,10 @@
     .cat-card {
       position: relative;
       width: min(94vw, 520px);
-      min-height: 360px;
+      min-height: min(360px, calc(var(--app-h) - 32px));
+      max-height: calc(var(--app-h) - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       background:
         radial-gradient(circle at 50% 24%, rgba(229, 184, 135, 0.14), transparent 58%),
         #1b1318;
@@ -898,8 +1024,9 @@
     /* Birthday Love Letter Modal */
     .letter-scroll {
       max-width: 680px;
-      max-height: 86vh;
+      max-height: calc(var(--app-h) - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
       overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       background: var(--paper);
       color: var(--ink);
       border-radius: 22px;
@@ -940,6 +1067,114 @@
       margin-top: 4px;
       line-height: 1.45;
     }
+
+    /* Compact proportional scaling for short landscape screens (mobile landscape) */
+    @media (max-height: 540px) {
+      .splash {
+        gap: 7px;
+        padding: max(12px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+      }
+      .splash-tag { font-size: 0.68rem; }
+      .splash h1 { font-size: clamp(1.65rem, 6vh, 2.35rem); }
+      .splash-names { font-size: clamp(1.3rem, 5vh, 1.85rem); }
+      .splash p { font-size: 0.84rem; line-height: 1.48; max-width: 520px; }
+      .open-btn { padding: 10px 28px; font-size: 0.9rem; }
+      .splash-fs-btn { padding: 9px 16px; font-size: 0.82rem; }
+
+      .hud-top {
+        top: calc(8px + env(safe-area-inset-top));
+        left: calc(10px + env(safe-area-inset-left));
+        right: calc(10px + env(safe-area-inset-right));
+        gap: 6px;
+      }
+      .hud-right { gap: 6px; }
+      .hud-group { gap: 6px; }
+      .pill {
+        padding: 5px 10px;
+        font-size: 0.72rem;
+        gap: 5px;
+      }
+      .pill svg { width: 13px; height: 13px; }
+      .pill-mini-btn { width: 22px; height: 22px; }
+      .track-chip { max-width: 96px; }
+
+      .file-banner {
+        top: calc(46px + env(safe-area-inset-top));
+        padding: 5px 12px;
+        font-size: 0.7rem;
+      }
+
+      .cutscene-bar {
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        padding: 7px 14px;
+        gap: 10px;
+      }
+      .cutscene-text { font-size: 0.82rem; }
+
+      .proposal-overlay {
+        bottom: calc(12px + env(safe-area-inset-bottom));
+        width: min(88vw, 390px);
+        padding: 12px 16px 14px;
+        border-radius: 18px;
+      }
+      .proposal-kicker { font-size: 0.62rem; margin-bottom: 4px; }
+      .proposal-title { font-size: clamp(1.1rem, 4.5vh, 1.35rem); margin-bottom: 10px; }
+      .choice-btn { min-width: 104px; padding: 9px 20px; font-size: 0.92rem; }
+
+      .rejection-card { padding: 18px 22px; gap: 8px; }
+      .rejection-icon { font-size: 2.1rem; margin-bottom: 0; }
+      .rejection-card h2 { font-size: 1.35rem; }
+      .rejection-card p { font-size: 0.86rem; line-height: 1.48; }
+
+      .joystick {
+        width: 92px;
+        height: 92px;
+        bottom: calc(14px + env(safe-area-inset-bottom));
+        left: calc(16px + env(safe-area-inset-left));
+      }
+      .joystick-knob {
+        width: 36px;
+        height: 36px;
+      }
+      .interact-btn {
+        bottom: calc(16px + env(safe-area-inset-bottom));
+        padding: 9px 20px;
+        font-size: 0.82rem;
+      }
+
+      .playlist-card { padding: 14px 16px; width: min(92vw, 500px); }
+      .playlist-card h3 { font-size: 1.15rem; margin-bottom: 8px; }
+      .now-title { font-size: 0.92rem; margin-bottom: 6px; }
+      .seek-row { margin-bottom: 10px; }
+      .player-btns { gap: 12px; margin-bottom: 10px; }
+      .round-btn { width: 34px; height: 34px; }
+      .round-btn.main { width: 42px; height: 42px; }
+      .song-list { max-height: calc(var(--app-h) - 188px); }
+      .song-item { padding: 7px 12px; font-size: 0.86rem; }
+
+      .cat-card {
+        min-height: auto;
+        padding: 14px 18px 16px;
+        gap: 8px;
+      }
+      .cat-stage { width: 150px; height: 96px; }
+      .cat-prompt { font-size: clamp(1.08rem, 4.6vh, 1.35rem); min-height: 1.6rem; }
+      .cat-buttons { min-height: 54px; margin-top: 2px; }
+
+      .letter-scroll {
+        padding: 18px 22px;
+        border-radius: 18px;
+      }
+      .letter-salutation { font-size: clamp(1.45rem, 6vh, 1.9rem); margin-bottom: 10px; }
+      .letter-body p { font-size: 0.92rem; line-height: 1.62; margin-bottom: 10px; }
+      .signoff-en { margin-top: 14px; font-size: 1.6rem; }
+      .signature-ar { font-size: 1.7rem; }
+    }
+    @media (max-height: 540px) and (max-width: 620px) {
+      .interact-btn {
+        bottom: calc(114px + env(safe-area-inset-bottom));
+      }
+    }
   </style>
 </head>
 <body>
@@ -957,7 +1192,13 @@
     <h1>Happy Birthday</h1>
     <div class="splash-names">Maryomy</div>
     <p>Walk around the museum, explore every photo on the walls, turn on the music at the gramophone, and open the letter waiting for you at the end.</p>
-    <button class="open-btn" id="enterBtn" type="button">Enter Museum</button>
+    <div class="splash-actions">
+      <button class="open-btn" id="enterBtn" type="button">Enter Museum</button>
+      <button class="splash-fs-btn" id="splashFsBtn" type="button" aria-label="Toggle Fullscreen">
+        <svg id="splashFsIcon" viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+        <span id="splashFsLabel">Fullscreen</span>
+      </button>
+    </div>
     <div class="splash-err" id="splashErr"></div>
   </div>
 
@@ -974,22 +1215,38 @@
       </button>
     </div>
 
-    <!-- Hidden until player approaches the gramophone or starts playing music -->
-    <div class="hud-group" id="musicHudGroup">
-      <div class="pill">
-        <button class="pill-mini-btn play" id="hudPlayBtn" type="button" aria-label="Play or Pause">
-          <svg id="hudPlayIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+    <div class="hud-right">
+      <div class="hud-group">
+        <button class="pill active-mode" id="camModeBtn" type="button" title="Toggle Follow / Free camera" aria-label="Toggle camera mode">
+          <svg viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm8.94 3a8.99 8.99 0 0 0-7.94-7.94V1h-2v2.06A8.99 8.99 0 0 0 3.06 11H1v2h2.06A8.99 8.99 0 0 0 11 20.94V23h2v-2.06A8.99 8.99 0 0 0 20.94 13H23v-2h-2.06zM12 19a7 7 0 1 1 0-14 7 7 0 0 1 0 14z"/></svg>
+          <span id="camModeLabel">Follow</span>
         </button>
-        <span class="track-chip" id="hudTrackName">—</span>
-        <button class="pill-mini-btn" id="hudNextBtn" type="button" aria-label="Next song">
-          <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        <button class="pill" id="fullscreenBtn" type="button" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
+          <svg id="fsIcon" viewBox="0 0 24 24"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+          <span id="fsLabel">Fullscreen</span>
         </button>
-        <button class="pill-mini-btn" id="hudListBtn" type="button" aria-label="Open playlist">
-          <svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h12v2H3z"/></svg>
-        </button>
+      </div>
+
+      <!-- Hidden until player approaches the gramophone or starts playing music -->
+      <div class="hud-group" id="musicHudGroup">
+        <div class="pill">
+          <button class="pill-mini-btn play" id="hudPlayBtn" type="button" aria-label="Play or Pause">
+            <svg id="hudPlayIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <span class="track-chip" id="hudTrackName">—</span>
+          <button class="pill-mini-btn" id="hudNextBtn" type="button" aria-label="Next song">
+            <svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+          <button class="pill-mini-btn" id="hudListBtn" type="button" aria-label="Open playlist">
+            <svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h12v2H3z"/></svg>
+          </button>
+        </div>
       </div>
     </div>
   </div>
+
+  <!-- Subtle toast notice -->
+  <div class="ui-toast" id="uiToast" role="status" aria-live="polite"></div>
 
   <!-- Cutscene Caption & Skip / Continue -->
   <div class="cutscene-bar" id="cutsceneBar">
@@ -1129,37 +1386,37 @@
       {
         id: 'main', file: 'main.jpg', title: 'The Centerpiece',
         caption: 'The calmest, safest place is right next to you.',
-        x:  0,   z: -17.9, rotY:  0,           w: 4.3, h: 3.5, hero: true
+        x:  0,   z: -17.9, rotY:  0,           w: 5.0, h: 3.85, hero: true
       },
       {
         id: 'p1', file: 'photo1.jpg', title: 'Memory I',
         caption: 'You make every ordinary moment feel unforgettable.',
-        x: -9.9, z:   3.0, rotY:  Math.PI / 2, w: 2.9, h: 3.1
+        x: -9.9, z:   3.0, rotY:  Math.PI / 2, w: 3.55, h: 3.5
       },
       {
         id: 'p2', file: 'photo2.jpg', title: 'Memory II',
         caption: 'One smile from you fixes my whole day.',
-        x: -9.9, z:  -4.0, rotY:  Math.PI / 2, w: 2.9, h: 3.1
+        x: -9.9, z:  -4.0, rotY:  Math.PI / 2, w: 3.55, h: 3.5
       },
       {
         id: 'p3', file: 'photo3.jpg', title: 'Memory III',
         caption: 'My favorite view in the entire world.',
-        x: -9.9, z: -11.0, rotY:  Math.PI / 2, w: 2.9, h: 3.1
+        x: -9.9, z: -11.0, rotY:  Math.PI / 2, w: 3.55, h: 3.5
       },
       {
         id: 'p4', file: 'photo4.jpg', title: 'Memory IV',
         caption: 'Every version of you is effortlessly beautiful.',
-        x:  9.9, z:   3.0, rotY: -Math.PI / 2, w: 2.9, h: 3.1
+        x:  9.9, z:   3.0, rotY: -Math.PI / 2, w: 3.55, h: 3.5
       },
       {
         id: 'p5', file: 'photo5.jpg', title: 'Memory V',
         caption: 'Still wondering how I got this lucky.',
-        x:  9.9, z:  -4.0, rotY: -Math.PI / 2, w: 2.9, h: 3.1
+        x:  9.9, z:  -4.0, rotY: -Math.PI / 2, w: 3.55, h: 3.5
       },
       {
         id: 'p6', file: 'photo6.jpg', title: 'Memory VI',
         caption: 'I want a thousand more memories just like this.',
-        x:  9.9, z: -11.0, rotY: -Math.PI / 2, w: 2.9, h: 3.1
+        x:  9.9, z: -11.0, rotY: -Math.PI / 2, w: 3.55, h: 3.5
       },
     ];
 
@@ -1176,6 +1433,166 @@
     ];
 
     // =========================================================================
+    // Viewport Metrics & Cross-Browser Fullscreen + Orientation Lock
+    // =========================================================================
+    const uiToast = document.getElementById('uiToast');
+    let uiToastTimer = null;
+    function showUiToast(msg, ms = 2600) {
+      if (!uiToast) return;
+      uiToast.textContent = msg;
+      uiToast.classList.add('show');
+      if (uiToastTimer) clearTimeout(uiToastTimer);
+      uiToastTimer = setTimeout(() => {
+        uiToast.classList.remove('show');
+        uiToastTimer = null;
+      }, ms);
+    }
+
+    function getViewportSize() {
+      const vv = window.visualViewport;
+      const w = Math.max(1, Math.round((vv && vv.width) ? vv.width : window.innerWidth));
+      const h = Math.max(1, Math.round((vv && vv.height) ? vv.height : window.innerHeight));
+      return { w, h };
+    }
+
+    let syncRendererCb = null;
+    let viewportSyncTimers = [];
+    function applyViewportVars() {
+      const { w, h } = getViewportSize();
+      document.documentElement.style.setProperty('--app-w', w + 'px');
+      document.documentElement.style.setProperty('--app-h', h + 'px');
+      if (typeof resizeCelebCanvas === 'function') resizeCelebCanvas();
+      if (typeof syncRendererCb === 'function') syncRendererCb(w, h);
+    }
+    function scheduleViewportSync() {
+      applyViewportVars();
+      viewportSyncTimers.forEach(id => clearTimeout(id));
+      viewportSyncTimers = [
+        setTimeout(applyViewportVars, 120),
+        setTimeout(applyViewportVars, 360),
+      ];
+    }
+
+    const FS_ENTER_PATH = 'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z';
+    const FS_EXIT_PATH  = 'M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z';
+
+    function getFullscreenElement() {
+      return document.fullscreenElement
+        || document.webkitFullscreenElement
+        || document.mozFullScreenElement
+        || document.msFullscreenElement
+        || null;
+    }
+    function isFullscreenActive() {
+      return !!getFullscreenElement() || document.body.classList.contains('pseudo-fullscreen');
+    }
+    function updateFullscreenUI() {
+      const active = isFullscreenActive();
+      const label = active ? 'Exit' : 'Fullscreen';
+      const pathD = active ? FS_EXIT_PATH : FS_ENTER_PATH;
+      const fsLabel = document.getElementById('fsLabel');
+      const fsIcon = document.getElementById('fsIcon');
+      const sFsLabel = document.getElementById('splashFsLabel');
+      const sFsIcon = document.getElementById('splashFsIcon');
+      const fsBtn = document.getElementById('fullscreenBtn');
+      if (fsLabel) fsLabel.textContent = label;
+      if (fsIcon) fsIcon.innerHTML = `<path d="${pathD}"/>`;
+      if (sFsLabel) sFsLabel.textContent = active ? 'Exit Fullscreen' : 'Fullscreen';
+      if (sFsIcon) sFsIcon.innerHTML = `<path d="${pathD}"/>`;
+      if (fsBtn) fsBtn.classList.toggle('active-mode', active);
+    }
+    async function tryLockLandscape() {
+      try {
+        if (screen.orientation && typeof screen.orientation.lock === 'function') {
+          await screen.orientation.lock('landscape');
+        }
+      } catch (_) {}
+    }
+    function tryUnlockOrientation() {
+      try {
+        if (screen.orientation && typeof screen.orientation.unlock === 'function') {
+          screen.orientation.unlock();
+        }
+      } catch (_) {}
+    }
+    async function toggleFullscreen() {
+      const docEl = document.documentElement;
+      const activeEl = getFullscreenElement();
+      if (activeEl) {
+        try {
+          if (document.exitFullscreen) await document.exitFullscreen();
+          else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+          else if (document.mozCancelFullScreen) await document.mozCancelFullScreen();
+          else if (document.msExitFullscreen) await document.msExitFullscreen();
+        } catch (_) {}
+        tryUnlockOrientation();
+        document.body.classList.remove('pseudo-fullscreen');
+        updateFullscreenUI();
+        scheduleViewportSync();
+        return;
+      }
+      if (document.body.classList.contains('pseudo-fullscreen')) {
+        document.body.classList.remove('pseudo-fullscreen');
+        updateFullscreenUI();
+        scheduleViewportSync();
+        return;
+      }
+      const req = docEl.requestFullscreen
+        || docEl.webkitRequestFullscreen
+        || docEl.mozRequestFullScreen
+        || docEl.msRequestFullscreen;
+      if (req) {
+        let entered = false;
+        try {
+          const maybeP = req === docEl.requestFullscreen
+            ? req.call(docEl, { navigationUI: 'hide' })
+            : req.call(docEl);
+          if (maybeP && typeof maybeP.then === 'function') await maybeP;
+          entered = true;
+        } catch (_) {
+          try {
+            const p2 = req.call(docEl);
+            if (p2 && typeof p2.then === 'function') await p2;
+            entered = true;
+          } catch (__) {}
+        }
+        if (entered) {
+          await tryLockLandscape();
+          updateFullscreenUI();
+          scheduleViewportSync();
+          return;
+        }
+      }
+      // Fallback for browsers without Element.requestFullscreen (e.g. iPhone Safari)
+      document.body.classList.add('pseudo-fullscreen');
+      try { window.scrollTo(0, 1); } catch (_) {}
+      updateFullscreenUI();
+      scheduleViewportSync();
+      const { w, h } = getViewportSize();
+      if (h > w) showUiToast('Rotate your phone sideways for the best landscape view.');
+      else showUiToast('Immersive view enabled.');
+    }
+
+    ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach(ev => {
+      document.addEventListener(ev, () => {
+        if (!getFullscreenElement()) tryUnlockOrientation();
+        updateFullscreenUI();
+        scheduleViewportSync();
+      });
+    });
+    window.addEventListener('resize', scheduleViewportSync);
+    window.addEventListener('orientationchange', scheduleViewportSync);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', scheduleViewportSync);
+      window.visualViewport.addEventListener('scroll', applyViewportVars);
+    }
+    const fullscreenBtn = document.getElementById('fullscreenBtn');
+    const splashFsBtn = document.getElementById('splashFsBtn');
+    if (fullscreenBtn) fullscreenBtn.addEventListener('click', toggleFullscreen);
+    if (splashFsBtn) splashFsBtn.addEventListener('click', toggleFullscreen);
+    updateFullscreenUI();
+
+    // =========================================================================
     // Celebration 2D Confetti & Hearts Canvas
     // =========================================================================
     const celebCanvas = document.getElementById('celebrationCanvas');
@@ -1184,11 +1601,11 @@
     let celebAnimId = null;
 
     function resizeCelebCanvas() {
-      celebCanvas.width = window.innerWidth;
-      celebCanvas.height = window.innerHeight;
+      const { w, h } = getViewportSize();
+      celebCanvas.width = w;
+      celebCanvas.height = h;
     }
-    resizeCelebCanvas();
-    window.addEventListener('resize', resizeCelebCanvas);
+    applyViewportVars();
 
     function drawHeart2D(ctx, x, y, size, color, alpha, rot) {
       ctx.save();
@@ -1637,7 +2054,7 @@
       {
         text: 'okay last chance...',
         svg: 'stare',
-        yesW: '100%',  yesH: 'clamp(124px, 22vh, 160px)', yesFS: 'clamp(2.9rem, 9vw, 4.2rem)',
+        yesW: '100%',  yesH: 'clamp(84px, 22vh, 160px)',  yesFS: 'clamp(2.4rem, 9vw, 4.2rem)',
         noGone: true,
         gap: '0px'
       }
@@ -1734,9 +2151,10 @@
     // =========================================================================
     function initMuseumGame() {
       const canvas = document.getElementById('gameCanvas');
+      const initVP = getViewportSize();
       const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setSize(initVP.w, initVP.h, false);
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.15;
@@ -1747,7 +2165,9 @@
       scene.background = new THREE.Color(0x160f14);
       scene.fog = new THREE.FogExp2(0x160f14, 0.017);
 
-      const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 80);
+      const initAspect = initVP.w / Math.max(1, initVP.h);
+      const camera = new THREE.PerspectiveCamera(initAspect < 0.85 ? 66 : 58, initAspect, 0.1, 80);
+      const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1);
 
       // ---------- Procedural Textures ----------
       function makeMarbleTexture() {
@@ -2162,70 +2582,156 @@
       const interactables = [];
       const clickableMeshes = [];
 
+      function enhancePaintingTexture(tex) {
+        const img = tex.image;
+        const iw = (img && (img.naturalWidth || img.width)) || 0;
+        const ih = (img && (img.naturalHeight || img.height)) || 0;
+        if (iw < 2 || ih < 2) {
+          tex.encoding = THREE.sRGBEncoding;
+          tex.anisotropy = maxAniso;
+          return tex;
+        }
+        try {
+          const maxDim = 1600;
+          const sc = Math.min(1, maxDim / Math.max(iw, ih));
+          const cw = Math.max(2, Math.round(iw * sc));
+          const ch = Math.max(2, Math.round(ih * sc));
+          const c = document.createElement('canvas');
+          c.width = cw;
+          c.height = ch;
+          const ctx = c.getContext('2d');
+          if (!ctx) throw new Error('no 2d ctx');
+          if ('filter' in ctx) {
+            ctx.filter = 'brightness(1.06) contrast(1.05) saturate(1.14)';
+          }
+          ctx.drawImage(img, 0, 0, cw, ch);
+          const enhanced = new THREE.CanvasTexture(c);
+          enhanced.encoding = THREE.sRGBEncoding;
+          enhanced.anisotropy = maxAniso;
+          enhanced.minFilter = THREE.LinearMipmapLinearFilter;
+          enhanced.magFilter = THREE.LinearFilter;
+          enhanced.needsUpdate = true;
+          tex.dispose();
+          return enhanced;
+        } catch (_) {
+          tex.encoding = THREE.sRGBEncoding;
+          tex.anisotropy = maxAniso;
+          return tex;
+        }
+      }
+
+      const unitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
       const texLoader = new THREE.TextureLoader();
       PAINTINGS_DATA.forEach(item => {
         const group = new THREE.Group();
-        group.position.set(item.x, item.hero ? 3.35 : 3.05, item.z);
+        group.position.set(item.x, item.hero ? 3.62 : 3.45, item.z);
         group.rotation.y = item.rotY;
 
-        const matPad = 0.22;
+        const matPad = 0.06;
+        const frameThick = 0.09, frameDepth = 0.13;
+
         const matBack = new THREE.Mesh(
-          new THREE.BoxGeometry(item.w + matPad, item.h + matPad, 0.08),
-          new THREE.MeshStandardMaterial({ color: 0xf4eadb, roughness: 0.78 })
+          unitBoxGeo,
+          new THREE.MeshStandardMaterial({ color: 0xf7efe2, roughness: 0.72 })
         );
         group.add(matBack);
 
-        const frameThick = 0.1, frameDepth = 0.13;
-        const addRail = (rw, rh, rx, ry) => {
-          const r = new THREE.Mesh(new THREE.BoxGeometry(rw, rh, frameDepth), goldMat);
-          r.position.set(rx, ry, 0.035);
-          group.add(r);
-        };
-        const fw = item.w + matPad, fh = item.h + matPad;
-        addRail(fw + frameThick * 2, frameThick, 0,  fh / 2 + frameThick / 2);
-        addRail(fw + frameThick * 2, frameThick, 0, -fh / 2 - frameThick / 2);
-        addRail(frameThick, fh, -fw / 2 - frameThick / 2, 0);
-        addRail(frameThick, fh,  fw / 2 + frameThick / 2, 0);
+        const railTop   = new THREE.Mesh(unitBoxGeo, goldMat);
+        const railBot   = new THREE.Mesh(unitBoxGeo, goldMat);
+        const railLeft  = new THREE.Mesh(unitBoxGeo, goldMat);
+        const railRight = new THREE.Mesh(unitBoxGeo, goldMat);
+        group.add(railTop, railBot, railLeft, railRight);
 
-        const artMat = new THREE.MeshBasicMaterial({ map: makePlaceholderPainting(item) });
+        const artMat = new THREE.MeshBasicMaterial({
+          map: makePlaceholderPainting(item),
+          color: 0xffffff,
+          toneMapped: false
+        });
         const artMesh = new THREE.Mesh(new THREE.PlaneGeometry(item.w, item.h), artMat);
-        artMesh.position.z = 0.055;
+        artMesh.position.z = 0.056;
         artMesh.userData.interact = { type: 'photo', data: item };
         group.add(artMesh);
         clickableMeshes.push(artMesh);
 
+        const plaqueBaseW = item.hero ? 3.5 : 2.8;
         const plaque = new THREE.Mesh(
-          new THREE.PlaneGeometry(item.hero ? 3.5 : 2.8, 0.48),
-          new THREE.MeshBasicMaterial({ map: makePlaqueTexture(item.title, item.caption) })
+          new THREE.PlaneGeometry(plaqueBaseW, 0.48),
+          new THREE.MeshBasicMaterial({ map: makePlaqueTexture(item.title, item.caption), toneMapped: false })
         );
-        plaque.position.set(0, -(fh / 2 + 0.52), 0.055);
         group.add(plaque);
 
-        const bar = new THREE.Mesh(new THREE.BoxGeometry(item.w * 0.52, 0.06, 0.08), goldMat);
-        bar.position.set(0, fh / 2 + 0.38, 0.32);
+        const bar = new THREE.Mesh(unitBoxGeo, goldMat);
         group.add(bar);
-        const cone = new THREE.Mesh(
-          new THREE.ConeGeometry(item.w * 0.68, item.h + 1.2, 20, 1, true),
-          new THREE.MeshBasicMaterial({ color: 0xffdea8, transparent: true, opacity: 0.055, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })
+        const barGlow = new THREE.Mesh(
+          unitBoxGeo,
+          new THREE.MeshBasicMaterial({ color: 0xffefc9, toneMapped: false })
         );
-        cone.position.set(0, fh / 2 - item.h * 0.4, 0.42);
+        group.add(barGlow);
+        const cone = new THREE.Mesh(
+          new THREE.ConeGeometry(1, 1, 20, 1, true),
+          new THREE.MeshBasicMaterial({
+            color: 0xffe4b8,
+            transparent: true,
+            opacity: 0.024,
+            side: THREE.DoubleSide,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending
+          })
+        );
         group.add(cone);
+
+        function fitFrameToArt(artW, artH) {
+          const fw = artW + matPad;
+          const fh = artH + matPad;
+          matBack.scale.set(fw, fh, 0.08);
+
+          railTop.scale.set(fw + frameThick * 2, frameThick, frameDepth);
+          railTop.position.set(0, fh / 2 + frameThick / 2, 0.035);
+
+          railBot.scale.set(fw + frameThick * 2, frameThick, frameDepth);
+          railBot.position.set(0, -fh / 2 - frameThick / 2, 0.035);
+
+          railLeft.scale.set(frameThick, fh, frameDepth);
+          railLeft.position.set(-fw / 2 - frameThick / 2, 0, 0.035);
+
+          railRight.scale.set(frameThick, fh, frameDepth);
+          railRight.position.set(fw / 2 + frameThick / 2, 0, 0.035);
+
+          artMesh.scale.set(artW / item.w, artH / item.h, 1);
+
+          const targetPlaqueW = THREE.MathUtils.clamp(fw * 0.92, 2.2, plaqueBaseW);
+          plaque.scale.set(targetPlaqueW / plaqueBaseW, 1, 1);
+          plaque.position.set(0, -(fh / 2 + frameThick + 0.34), 0.055);
+
+          const barW = Math.max(1.2, artW * 0.54);
+          bar.scale.set(barW, 0.06, 0.08);
+          bar.position.set(0, fh / 2 + frameThick + 0.24, 0.28);
+
+          barGlow.scale.set(barW * 0.92, 0.02, 0.05);
+          barGlow.position.set(0, fh / 2 + frameThick + 0.205, 0.28);
+
+          const coneH = artH + 0.72;
+          const coneR = artW * 0.62;
+          cone.scale.set(coneR, coneH, coneR);
+          cone.position.set(0, fh / 2 + frameThick + 0.2 - coneH * 0.5, 0.34);
+        }
+
+        fitFrameToArt(item.w, item.h);
 
         if (!isFileProtocol) {
           texLoader.load(
             IMAGE_DIR + encodeURIComponent(item.file),
             (tex) => {
-              tex.encoding = THREE.sRGBEncoding;
-              const imgW = tex.image.width || 1;
-              const imgH = tex.image.height || 1;
+              const imgW = (tex.image && (tex.image.naturalWidth || tex.image.width)) || 1;
+              const imgH = (tex.image && (tex.image.naturalHeight || tex.image.height)) || 1;
               const aspect = imgW / imgH;
               let newW = item.w, newH = item.w / aspect;
               if (newH > item.h) {
                 newH = item.h;
                 newW = item.h * aspect;
               }
-              artMesh.scale.set(newW / item.w, newH / item.h, 1);
-              artMat.map = tex;
+              fitFrameToArt(newW, newH);
+              artMat.map = enhancePaintingTexture(tex);
               artMat.needsUpdate = true;
             },
             undefined,
@@ -2871,6 +3377,10 @@
         girl.group.rotation.y = Math.PI;
         boy.group.position.set(0.75, 0, 5.6);
         boy.group.rotation.y = Math.PI;
+
+        camYaw = Math.PI;
+        camPitch = 0.24;
+        camDragPauseUntil = 0;
       }
 
       function resetToHomeSplash() {
@@ -2910,6 +3420,13 @@
         camYaw = Math.PI;
         camPitch = 0.24;
         camDist = 5.0;
+        camMode = 'follow';
+        camDragPauseUntil = 0;
+        orbitPointerId = null;
+        joyPointerId = null;
+        joyX = 0; joyY = 0;
+        joyKnob.style.transform = 'translate(0px, 0px)';
+        updateCamModeUI();
 
         document.getElementById('splash').classList.remove('hidden');
       }
@@ -2953,12 +3470,11 @@
       const joystick = document.getElementById('joystick');
       const joyKnob = document.getElementById('joystickKnob');
       let joyPointerId = null, joyX = 0, joyY = 0;
-      const joyMax = 38;
 
       joystick.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
         joyPointerId = e.pointerId;
-        joystick.setPointerCapture(e.pointerId);
+        try { joystick.setPointerCapture(e.pointerId); } catch (_) {}
         updateJoy(e.clientX, e.clientY);
       });
       joystick.addEventListener('pointermove', (e) => {
@@ -2976,6 +3492,8 @@
 
       function updateJoy(cx, cy) {
         const rect = joystick.getBoundingClientRect();
+        const knobW = joyKnob.offsetWidth || 44;
+        const joyMax = Math.max(22, (Math.min(rect.width, rect.height) - knobW) / 2 + 4);
         let dx = cx - (rect.left + rect.width / 2);
         let dy = cy - (rect.top + rect.height / 2);
         const dist = Math.hypot(dx, dy);
@@ -2989,16 +3507,37 @@
       }
 
       let camYaw = Math.PI, camPitch = 0.24, camDist = 5.0;
+      let camMode = 'follow'; // 'follow' (hybrid auto-follow + drag pause) | 'free'
+      let camDragPauseUntil = 0;
       let orbitPointerId = null, lastOrbitX = 0, lastOrbitY = 0, downX = 0, downY = 0;
       const raycaster = new THREE.Raycaster();
       const pointerNDC = new THREE.Vector2();
+
+      const camModeBtn = document.getElementById('camModeBtn');
+      const camModeLabel = document.getElementById('camModeLabel');
+      function updateCamModeUI() {
+        const isFollow = camMode === 'follow';
+        if (camModeLabel) camModeLabel.textContent = isFollow ? 'Follow' : 'Free';
+        if (camModeBtn) {
+          camModeBtn.classList.toggle('active-mode', isFollow);
+          camModeBtn.title = isFollow ? 'Camera: Auto-Follow (tap for Free)' : 'Camera: Free Look (tap for Follow)';
+        }
+      }
+      if (camModeBtn) {
+        camModeBtn.addEventListener('click', () => {
+          camMode = camMode === 'follow' ? 'free' : 'follow';
+          if (camMode === 'follow') camDragPauseUntil = 0;
+          updateCamModeUI();
+        });
+      }
+      updateCamModeUI();
 
       canvas.addEventListener('pointerdown', (e) => {
         if (activeModal || cutsceneActive) return;
         orbitPointerId = e.pointerId;
         lastOrbitX = downX = e.clientX;
         lastOrbitY = downY = e.clientY;
-        canvas.setPointerCapture(e.pointerId);
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
       });
       canvas.addEventListener('pointermove', (e) => {
         if (e.pointerId !== orbitPointerId) return;
@@ -3006,6 +3545,9 @@
         const dy = e.clientY - lastOrbitY;
         lastOrbitX = e.clientX;
         lastOrbitY = e.clientY;
+        if (Math.hypot(dx, dy) > 0.5) {
+          camDragPauseUntil = performance.now() + 2600;
+        }
         camYaw -= dx * 0.0055;
         camPitch = THREE.MathUtils.clamp(camPitch + dy * 0.004, 0.05, 0.62);
       });
@@ -3014,8 +3556,9 @@
         const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
         orbitPointerId = null;
         if (moved < 9 && !activeModal && !cutsceneActive) {
-          pointerNDC.x = (e.clientX / window.innerWidth) * 2 - 1;
-          pointerNDC.y = -(e.clientY / window.innerHeight) * 2 + 1;
+          const crect = canvas.getBoundingClientRect();
+          pointerNDC.x = ((e.clientX - crect.left) / (crect.width || 1)) * 2 - 1;
+          pointerNDC.y = -((e.clientY - crect.top) / (crect.height || 1)) * 2 + 1;
           raycaster.setFromCamera(pointerNDC, camera);
           const hits = raycaster.intersectObjects(clickableMeshes, false);
           if (hits.length > 0 && hits[0].object.userData.interact) {
@@ -3201,22 +3744,28 @@
           el.style.opacity = '0';
           return;
         }
-        const sx = (tempV.x * 0.5 + 0.5) * window.innerWidth;
-        const sy = (-tempV.y * 0.5 + 0.5) * window.innerHeight;
+        const vp = getViewportSize();
+        const sx = (tempV.x * 0.5 + 0.5) * vp.w;
+        const sy = (-tempV.y * 0.5 + 0.5) * vp.h;
         el.style.opacity = '1';
         el.style.transform = `translate(${sx}px, ${sy}px) translate(-50%, -100%)`;
       }
 
       document.getElementById('enterBtn').addEventListener('click', () => {
         document.getElementById('splash').classList.add('hidden');
+        scheduleViewportSync();
         startCutscene();
       });
 
-      window.addEventListener('resize', () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
+      syncRendererCb = (w, h) => {
+        const aspect = w / Math.max(1, h);
+        camera.fov = aspect < 0.85 ? 66 : 58;
+        camera.aspect = aspect;
         camera.updateProjectionMatrix();
-        renderer.setSize(window.innerWidth, window.innerHeight);
-      });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h, false);
+      };
+      applyViewportVars();
 
       const clock = new THREE.Clock();
       function animate() {
@@ -3272,10 +3821,10 @@
         const mag = Math.hypot(inFwd, inRight);
         if (mag > 1) { inFwd /= mag; inRight /= mag; }
 
-        const fwdX = Math.sin(camYaw), fwdZ = Math.cos(camYaw);
-        const rgtX = -Math.cos(camYaw), rgtZ = Math.sin(camYaw);
-        const moveX = fwdX * inFwd + rgtX * inRight;
-        const moveZ = fwdZ * inFwd + rgtZ * inRight;
+        const moveFwdX = Math.sin(camYaw), moveFwdZ = Math.cos(camYaw);
+        const moveRgtX = -Math.cos(camYaw), moveRgtZ = Math.sin(camYaw);
+        const moveX = moveFwdX * inFwd + moveRgtX * inRight;
+        const moveZ = moveFwdZ * inFwd + moveRgtZ * inRight;
         const speed = 4.6;
 
         if (mag > 0.06) {
@@ -3284,8 +3833,23 @@
           resolveCollisions(player.group.position, 0.45);
           const targetYaw = Math.atan2(moveX, moveZ);
           player.group.rotation.y += shortestAngleDiff(player.group.rotation.y, targetYaw) * Math.min(1, dt * 11);
+
+          // Hybrid auto-follow: gently align camera behind player while steering forward/sideways,
+          // unless user is in Free mode, actively dragging, within the 2.6s free-look window, or backing up.
+          if (camMode === 'follow' && orbitPointerId === null && performance.now() > camDragPauseUntil) {
+            let alignRate = 0;
+            if (inFwd > 0.18 && Math.abs(inRight) > 0.1) alignRate = 2.4;
+            else if (inFwd > 0.22) alignRate = 1.05;
+            else if (inFwd >= -0.05 && Math.abs(inRight) > 0.22) alignRate = 1.35;
+            if (alignRate > 0) {
+              camYaw += shortestAngleDiff(camYaw, player.group.rotation.y) * Math.min(1, dt * alignRate);
+            }
+          }
         }
         animateChar(player, dt, Math.min(mag, 1));
+
+        const fwdX = Math.sin(camYaw), fwdZ = Math.cos(camYaw);
+        const rgtX = -Math.cos(camYaw), rgtZ = Math.sin(camYaw);
 
         const compOffsetSide = controllingGirl ? 1.25 : -1.25;
         const compTargetX = player.group.position.x + rgtX * compOffsetSide - fwdX * 0.45;
@@ -3349,7 +3913,7 @@
         camera.position.x = THREE.MathUtils.lerp(camera.position.x, targetCamX, Math.min(1, dt * 8));
         camera.position.y = THREE.MathUtils.lerp(camera.position.y, targetCamY, Math.min(1, dt * 8));
         camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetCamZ, Math.min(1, dt * 8));
-        camera.lookAt(player.group.position.x, 1.48, player.group.position.z);
+        camera.lookAt(player.group.position.x + fwdX * 0.32, 1.52, player.group.position.z + fwdZ * 0.32);
 
         renderer.render(scene, camera);
 
